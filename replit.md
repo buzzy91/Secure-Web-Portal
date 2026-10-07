@@ -5,9 +5,13 @@ A React dashboard for viewing cryptocurrency markets, portfolio activity, transa
 ## Run & Operate
 
 - Start or restart the managed `artifacts/crypto-dashboard: web` workflow to run the app.
+- Open the root (`/`) Replit preview to access the sign-in page.
 - `pnpm --filter @workspace/crypto-dashboard run typecheck` — typecheck the dashboard.
+- `pnpm --filter @workspace/crypto-dashboard run test:flows` — run the existing UI flow tests.
 - `pnpm install --filter @workspace/crypto-dashboard... --frozen-lockfile` — install the dashboard and its required workspace dependencies.
 - The workflow supplies `PORT` and `BASE_PATH`; no user-provided environment variables are currently required.
+- The dashboard currently runs without the API server or mockup sandbox. Market data is fetched directly from CoinGecko's public API and may be subject to availability and rate limits.
+- The imported login is a hardcoded client-side check, not secure server-side authentication. Do not use it to protect real accounts or financial data; replace it before public use.
 
 ## Stack
 
