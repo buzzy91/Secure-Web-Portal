@@ -16,9 +16,8 @@ export default function WatchlistPage() {
   const { watchlist, toggleWatchlist } = useTransactions();
   const [buyingCoin, setBuyingCoin] = useState<CoinMarket | null>(null);
   const [view, setView] = useState<View>("list");
-  const [alertTarget, setAlertTarget] = useState<string | null>(null);
 
-  const { data: markets = [], isLoading } = useQuery({
+  const { data: markets = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["markets-full"],
     queryFn: () => getMarkets(1, 100),
     refetchInterval: 30_000,
@@ -55,7 +54,14 @@ export default function WatchlistPage() {
           </div>
         </div>
 
-        {watchlistCoins.length === 0 ? (
+        {isLoading && markets.length === 0 ? (
+          <div className="mt-10 py-12 text-center text-gray-400 text-sm" role="status">Loading your watchlist…</div>
+        ) : isError && markets.length === 0 ? (
+          <div className="mt-10 py-12 text-center" role="alert">
+            <p className="text-gray-300 text-sm">Market data couldn’t be loaded, so your watchlist is unavailable.</p>
+            <button onClick={() => void refetch()} className="mt-3 text-blue-400 text-sm font-semibold">Try again</button>
+          </div>
+        ) : watchlistCoins.length === 0 ? (
           /* Empty state */
           <div className="mt-10">
             <div className="text-center mb-8">
@@ -127,7 +133,6 @@ export default function WatchlistPage() {
               {watchlistCoins.map((coin) => {
                 const up = coin.price_change_percentage_24h >= 0;
                 const change7d = coin.price_change_percentage_7d_in_currency ?? 0;
-                const hasAlert = alertTarget === coin.id;
                 return (
                   <div key={coin.id} className="bg-[#0d1117] rounded-2xl border border-[#1e2530] overflow-hidden">
                     <div className="p-4 flex items-center gap-3">
@@ -161,9 +166,9 @@ export default function WatchlistPage() {
                         className="flex-1 py-2.5 text-xs font-semibold text-green-400 flex items-center justify-center gap-1 hover:bg-green-900/20 transition-colors border-r border-[#1e2530]">
                         <Zap className="w-3.5 h-3.5" /> Buy
                       </button>
-                      <button onClick={() => setAlertTarget(hasAlert ? null : coin.id)}
-                        className={`flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 transition-colors border-r border-[#1e2530] ${hasAlert ? "text-yellow-400 bg-yellow-900/10" : "text-gray-400 hover:bg-[#1e2530]"}`}>
-                        <Bell className="w-3.5 h-3.5" /> Alert {hasAlert ? "On" : ""}
+                      <button disabled title="Price alerts are not available yet"
+                        className="flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 border-r border-[#1e2530] text-gray-500 cursor-not-allowed">
+                        <Bell className="w-3.5 h-3.5" /> Alerts unavailable
                       </button>
                       <button onClick={() => toggleWatchlist(coin.id)}
                         className="flex-1 py-2.5 text-xs font-semibold text-yellow-400 flex items-center justify-center gap-1 hover:bg-yellow-900/10 transition-colors">

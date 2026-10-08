@@ -20,7 +20,7 @@ export default function MarketsPage() {
   const [, navigate] = useLocation();
   const { toggleWatchlist, isWatchlisted } = useTransactions();
 
-  const { data: markets = [], isFetching, refetch } = useQuery({
+  const { data: markets = [], isFetching, isError, refetch } = useQuery({
     queryKey: ["markets-full"],
     queryFn: () => getMarkets(1, 100),
     refetchInterval: 30_000,
@@ -134,7 +134,12 @@ export default function MarketsPage() {
         </div>
 
         {/* Coin list */}
-        {markets.length === 0 ? (
+        {markets.length === 0 ? isError ? (
+          <div className="py-12 text-center" role="alert">
+            <p className="text-gray-300 text-sm">Market data couldn’t be loaded.</p>
+            <button onClick={() => void refetch()} className="mt-3 text-blue-400 text-sm font-semibold">Try again</button>
+          </div>
+        ) : (
           <div className="py-16 text-center">
             <div className="w-12 h-12 rounded-full bg-[#0d1117] border border-[#1e2530] flex items-center justify-center mx-auto mb-3">
               <RefreshCw className="w-5 h-5 text-gray-500 animate-spin" />

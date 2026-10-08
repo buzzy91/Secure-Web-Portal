@@ -2,8 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Route, Router as WouterRouter } from "wouter";
 import App from "@/App";
+import CoinDetailPage from "@/pages/CoinDetail";
 import { DEMO_DEPOSIT_DURATION_MS } from "@/context/PendingDepositContext";
+import { TransactionProvider } from "@/context/TransactionContext";
+import { getCoinDetail } from "@/services/coingecko";
 
 const authState = vi.hoisted(() => ({
   isLoaded: true,
@@ -80,6 +85,7 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = false;
     authState.userId = null;
     clerkSpies.signOut.mockClear();
+    vi.mocked(getCoinDetail).mockReset();
   });
 
   afterEach(() => {
@@ -115,6 +121,12 @@ describe("authentication and navigation flows", () => {
       expect(window.location.pathname).toBe("/");
     });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Crypto recovery\s*starts with care\./);
+  });
+
+  it("shows a real not-found page for unknown routes", () => {
+    renderApp("/not-a-dashboard-page");
+    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return home" })).toHaveAttribute("href", "/");
   });
 
   it.each(["/sign-in", "/sign-in/sso-callback", "/sign-in/factor-one"])(
@@ -197,6 +209,74 @@ describe("authentication and navigation flows", () => {
       });
       expect(screen.getAllByText(route.content, { exact: true }).length).toBeGreaterThan(0);
     }
+  });
+
+  it("opens the sell form from the coin detail sell button and records a sell", async () => {
+    localStorage.setItem("crypto_transactions_v3:sell_flow_test", JSON.stringify([{
+      id: "buy-seed",
+      coinId: "bitcoin",
+      coinName: "Bitcoin",
+      coinSymbol: "btc",
+      coinImage: "https://example.com/bitcoin.png",
+      type: "buy",
+      amount: 1,
+      price: 50000,
+      total: 50000,
+      date: new Date().toISOString(),
+    }]));
+    vi.mocked(getCoinDetail).mockResolvedValue({
+      id: "bitcoin",
+      symbol: "btc",
+      name: "Bitcoin",
+      image: { large: "https://example.com/bitcoin.png" },
+      market_data: {
+        current_price: { usd: 66500 },
+        market_cap: { usd: 1_300_000_000_000 },
+        total_volume: { usd: 30_000_000_000 },
+        price_change_percentage_24h: 2.43,
+        price_change_percentage_7d: 4.2,
+        price_change_percentage_30d: 7.1,
+        circulating_supply: 19_000_000,
+        total_supply: 21_000_000,
+        ath: { usd: 73_000 },
+        atl: { usd: 67 },
+      },
+      description: { en: "Bitcoin" },
+    });
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TransactionProvider storageScope="sell_flow_test">
+          <WouterRouter hook={() => ["/coin/bitcoin", () => {}]}>
+            <Route path="/coin/:id" component={CoinDetailPage} />
+          </WouterRouter>
+        </TransactionProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Sell BTC" }));
+    expect(screen.getByRole("button", { name: "Confirm Sell" })).toBeInTheDocument();
+    expect(screen.getByText("Balance: 1.000000 BTC")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Enter BTC amount"), "0.25");
+    await user.click(screen.getByRole("button", { name: "Confirm Sell" }));
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("crypto_transactions_v3:sell_flow_test") || "[]");
+      expect(saved[0].type).toBe("sell");
+      expect(saved[0].amount).toBe(0.25);
+    });
+  });
+
+  it("does not show an unconfigured crypto payment address", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    const user = userEvent.setup();
+    renderApp("/recovery");
+    await user.click(screen.getByRole("button", { name: /Proceed to Payment/ }));
+    expect(screen.getByRole("heading", { name: "Payments unavailable" })).toBeInTheDocument();
+    expect(screen.getByText(/Do not send funds to a wallet address from this page/)).toBeInTheDocument();
+    expect(screen.queryByText(/bc1q/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Confirm Payment/ })).not.toBeInTheDocument();
   });
 
   it("keeps withdrawal disabled before five hours and shows the pending simulated 20,000 USDC transfer", () => {

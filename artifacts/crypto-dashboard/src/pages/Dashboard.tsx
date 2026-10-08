@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, Bell, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, Bell, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
@@ -14,11 +14,8 @@ import { useWithdrawals } from "@/context/WithdrawalContext";
 import { usePendingDeposit } from "@/context/PendingDepositContext";
 import { useAuth } from "@/context/AuthContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
+import { toast } from "sonner";
 
-const PORTFOLIO_COINS = ["bitcoin"];
-const PORTFOLIO_AMOUNTS: Record<string, number> = {
-  bitcoin: 2.9697,
-};
 const COIN_COLORS: Record<string, string> = {
   bitcoin: "#f7931a",
 };
@@ -37,18 +34,23 @@ export default function DashboardPage() {
   const availableBalance = pendingDeposit.availableAmount;
   const canWithdraw = pendingDeposit.completed;
 
-  const { data: markets } = useQuery({
+  const { data: markets, isLoading: marketsLoading, isError: marketsError } = useQuery({
     queryKey: ["markets-portfolio"],
     queryFn: () => getMarkets(1, 50),
     refetchInterval: 30_000,
   });
 
-  const portfolioCoins = markets?.filter((c) => PORTFOLIO_COINS.includes(c.id)) ?? [];
-  const portfolioValue = portfolioCoins.reduce((sum, coin) => sum + (PORTFOLIO_AMOUNTS[coin.id] ?? 0) * coin.current_price, 0);
-  const displayValue = portfolioValue > 0 ? portfolioValue : 345560.0;
-
-  const totalPortfolio = portfolioCoins.reduce((s, c) => s + (PORTFOLIO_AMOUNTS[c.id] ?? 0) * c.current_price, 0) || 345560;
-  const allCoinsUp = portfolioCoins.every(c => c.price_change_percentage_24h >= 0);
+  const marketById = new Map((markets ?? []).map((market) => [market.id, market]));
+  const valueOfHolding = (holding: typeof holdings[number]) =>
+    holding.amount * (marketById.get(holding.coinId)?.current_price ?? holding.avgBuyPrice);
+  const totalPortfolio = holdings.reduce((sum, holding) => sum + valueOfHolding(holding), 0);
+  const portfolioChange24h = totalPortfolio > 0
+    ? holdings.reduce((sum, holding) => {
+        const market = marketById.get(holding.coinId);
+        return sum + valueOfHolding(holding) * (market?.price_change_percentage_24h ?? 0) / 100;
+      }, 0) / totalPortfolio * 100
+    : null;
+  const tickerCoins = markets?.slice(0, 12) ?? [];
 
   return (
     <div className="min-h-screen bg-[#060810] pb-20">
@@ -57,11 +59,7 @@ export default function DashboardPage() {
       {/* Scrolling ticker bar */}
       <div className="bg-[#0d1117] border-b border-[#1e2530] overflow-hidden py-1.5">
         <div className="flex gap-6 animate-marquee whitespace-nowrap px-4" style={{ animation: "marquee 22s linear infinite" }}>
-          {(portfolioCoins.length > 0 ? portfolioCoins : [
-            { symbol: "btc", current_price: 66500, price_change_percentage_24h: 1.2 },
-            { symbol: "eth", current_price: 1802, price_change_percentage_24h: 2.6 },
-            { symbol: "usdt", current_price: 1.0, price_change_percentage_24h: 0.01 },
-          ] as any[]).concat(portfolioCoins).map((c, i) => {
+          {tickerCoins.length > 0 ? tickerCoins.concat(tickerCoins).map((c, i) => {
             const up = c.price_change_percentage_24h >= 0;
             return (
               <span key={i} className="text-[11px] font-medium flex items-center gap-1">
@@ -70,7 +68,9 @@ export default function DashboardPage() {
                 <span className={up ? "text-green-400" : "text-red-400"}>{up ? "▲" : "▼"}{Math.abs(c.price_change_percentage_24h).toFixed(2)}%</span>
               </span>
             );
-          })}
+          }) : (
+            <span className="text-[11px] text-gray-500">{marketsError ? "Market prices unavailable" : "Loading market prices…"}</span>
+          )}
         </div>
       </div>
 
@@ -91,7 +91,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+                <button aria-label="Notifications" onClick={() => toast.info("Notifications are not available yet.")} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
                   <Bell className="w-3.5 h-3.5 text-white" />
                 </button>
                 <button onClick={() => setHideBalance(!hideBalance)} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
@@ -105,29 +105,32 @@ export default function DashboardPage() {
               ${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </p>
             <div className="flex items-center gap-3 mb-5">
-              <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${allCoinsUp ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"}`}>
-                {allCoinsUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                {allCoinsUp ? "+2.31%" : "-0.8%"} today
-              </div>
-              <span className="text-blue-300/50 text-xs">+$18,240.00 all time</span>
+              {portfolioChange24h !== null ? (
+                <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${portfolioChange24h >= 0 ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"}`}>
+                  {portfolioChange24h >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                  {portfolioChange24h >= 0 ? "+" : ""}{portfolioChange24h.toFixed(2)}% today
+                </div>
+              ) : (
+                <span className="text-blue-300/50 text-xs">No holdings yet</span>
+              )}
+              <span className="text-blue-300/50 text-xs">Live market prices</span>
             </div>
 
             {/* Allocation bar */}
             <div className="mb-2">
               <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
-                {portfolioCoins.length > 0 ? portfolioCoins.map((c) => {
-                  const val = (PORTFOLIO_AMOUNTS[c.id] ?? 0) * c.current_price;
-                  const pct = (val / totalPortfolio) * 100;
-                  return <div key={c.id} className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: COIN_COLORS[c.id] ?? "#4f7dfa" }} />;
+                {holdings.length > 0 ? holdings.map((holding) => {
+                  const pct = totalPortfolio > 0 ? (valueOfHolding(holding) / totalPortfolio) * 100 : 0;
+                  return <div key={holding.coinId} className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: COIN_COLORS[holding.coinId] ?? "#4f7dfa" }} />;
                 }) : (
-                  <div className="h-full rounded-full bg-[#f7931a]" style={{ width: "100%" }} />
+                  <div className="h-full rounded-full bg-[#27303d]" style={{ width: "100%" }} />
                 )}
               </div>
               <div className="flex justify-between mt-1.5">
-                {["BTC"].map((sym) => (
-                  <span key={sym} className="text-[10px] text-blue-200/50 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: COIN_COLORS.bitcoin }} />
-                    {sym}
+                {holdings.map((holding) => (
+                  <span key={holding.coinId} className="text-[10px] text-blue-200/50 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: COIN_COLORS[holding.coinId] ?? "#4f7dfa" }} />
+                    {holding.coinSymbol.toUpperCase()}
                   </span>
                 ))}
               </div>
@@ -167,15 +170,15 @@ export default function DashboardPage() {
             <p className="text-white text-xs font-semibold">Earn up to 14.5% p.a.</p>
             <p className="text-purple-300/70 text-[10px]">Stake USDT and earn daily rewards</p>
           </div>
-          <button className="bg-purple-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap">Stake</button>
+          <button onClick={() => toast.info("Staking is not available yet.")} className="bg-purple-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap">Stake</button>
         </div>
 
         {/* Quick stats row */}
         <div className="grid grid-cols-3 gap-3 mx-4 mt-3">
-          {[
-            { label: "Portfolio", value: `$${availableBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: "Total", color: "text-white" },
-            { label: "Invested", value: `$${availableBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: "All time", color: "text-white" },
-            { label: "Assets", value: String(Math.max(portfolioCoins.length, 1)), sub: "Holdings", color: "text-white" },
+            {[
+              { label: "Portfolio", value: `$${totalPortfolio.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: "Market value", color: "text-white" },
+              { label: "Invested", value: `$${totalInvested.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: "Cost basis", color: "text-white" },
+              { label: "Assets", value: String(holdings.length), sub: "Holdings", color: "text-white" },
           ].map((s) => (
             <div key={s.label} className="bg-[#0d1117] rounded-2xl p-3 border border-[#1e2530]">
               <p className="text-gray-500 text-[9px] font-bold tracking-widest uppercase mb-1.5">{s.label}</p>
@@ -206,65 +209,47 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <p className="text-white font-bold text-base">My Assets</p>
-                  <p className="text-gray-500 text-xs">{Math.max(portfolioCoins.length, 1)} holding · Live prices</p>
+                  <p className="text-gray-500 text-xs">{holdings.length} {holdings.length === 1 ? "holding" : "holdings"} · Live prices</p>
                 </div>
                 <button onClick={() => navigate("/markets")} className="flex items-center gap-1 bg-blue-600/20 border border-blue-600/30 text-blue-400 text-xs px-3 py-1.5 rounded-full">
                   <Plus className="w-3 h-3" /> Add Asset
                 </button>
               </div>
               <div className="space-y-2.5">
-                {portfolioCoins.length > 0 ? portfolioCoins.map((coin) => {
-                  const amount = PORTFOLIO_AMOUNTS[coin.id] ?? 0;
-                  const value = amount * coin.current_price;
-                  const alloc = (value / totalPortfolio) * 100;
-                  const up = coin.price_change_percentage_24h >= 0;
+                {holdings.length > 0 ? holdings.map((holding) => {
+                  const market = marketById.get(holding.coinId);
+                  const value = valueOfHolding(holding);
+                  const alloc = totalPortfolio > 0 ? (value / totalPortfolio) * 100 : 0;
+                  const up = (market?.price_change_percentage_24h ?? 0) >= 0;
                   return (
-                    <button key={coin.id} onClick={() => navigate(`/coin/${coin.id}`)}
+                    <button key={holding.coinId} onClick={() => navigate(`/coin/${holding.coinId}`)}
                       className="w-full bg-[#0d1117] rounded-2xl p-4 border border-[#1e2530] flex items-center gap-3 text-left hover:border-blue-600/30 transition-colors">
                       <div className="relative">
-                        <img src={coin.image} alt={coin.name} className="w-11 h-11 rounded-full" />
+                        <img src={market?.image ?? holding.coinImage} alt={holding.coinName} className="w-11 h-11 rounded-full" />
                         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#0a0b0f]" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-white text-sm font-semibold">{coin.name}</p>
-                        <p className="text-gray-500 text-xs">{amount} {coin.symbol.toUpperCase()}</p>
+                        <p className="text-white text-sm font-semibold">{holding.coinName}</p>
+                        <p className="text-gray-500 text-xs">{holding.amount} {holding.coinSymbol.toUpperCase()}</p>
                         <div className="mt-1.5 w-full h-1 bg-[#1e2530] rounded-full overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: `${alloc}%`, backgroundColor: COIN_COLORS[coin.id] ?? "#4f7dfa" }} />
+                          <div className="h-full rounded-full" style={{ width: `${alloc}%`, backgroundColor: COIN_COLORS[holding.coinId] ?? "#4f7dfa" }} />
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="text-white text-sm font-bold">${value.toFixed(2)}</p>
                         <p className={`text-xs font-medium mt-0.5 ${up ? "text-green-400" : "text-red-400"}`}>
-                          {up ? "▲" : "▼"} {Math.abs(coin.price_change_percentage_24h).toFixed(2)}%
+                          {up ? "▲" : "▼"} {Math.abs(market?.price_change_percentage_24h ?? 0).toFixed(2)}%
                         </p>
                         <p className="text-gray-600 text-[10px] mt-0.5">{alloc.toFixed(0)}% of portfolio</p>
                       </div>
                     </button>
                   );
                 }) : (
-                  [
-                    { id: "bitcoin", name: "Bitcoin", symbol: "BTC", amount: "3.5144", value: <Loader2 className="w-5 h-5 animate-spin ml-auto" />, change: "+1.31%", up: true, color: "#f7931a", letter: "B", alloc: 100 },
-                  ].map((a) => (
-                    <button key={a.id} onClick={() => navigate(`/coin/${a.id}`)}
-                      className="w-full bg-[#0d1117] rounded-2xl p-4 border border-[#1e2530] flex items-center gap-3 text-left hover:border-blue-600/30 transition-colors">
-                      <div className="relative">
-                        <div className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: a.color }}>{a.letter}</div>
-                        <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#0a0b0f]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white text-sm font-semibold">{a.name}</p>
-                        <p className="text-gray-500 text-xs">{a.amount} {a.symbol}</p>
-                        <div className="mt-1.5 w-full h-1 bg-[#1e2530] rounded-full overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: `${a.alloc}%`, backgroundColor: a.color }} />
-                        </div>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <p className="text-white text-sm font-bold">{a.value}</p>
-                        <p className={`text-xs font-medium mt-0.5 ${a.up ? "text-green-400" : "text-red-400"}`}>{a.up ? "▲" : "▼"} {a.change.replace(/[+\-]/, "")}</p>
-                        <p className="text-gray-600 text-[10px] mt-0.5">{a.alloc}% of portfolio</p>
-                      </div>
-                    </button>
-                  ))
+                  <div className="rounded-2xl border border-[#1e2530] bg-[#0d1117] p-5 text-center">
+                    <p className="text-gray-300 text-sm font-medium">{marketsLoading ? "Loading your holdings…" : "No holdings yet"}</p>
+                    <p className="text-gray-500 text-xs mt-1">{marketsError ? "Live market data is unavailable. Your saved transactions are unchanged." : "Buy an asset from Markets to see it here."}</p>
+                    <button onClick={() => navigate("/markets")} className="mt-3 text-blue-400 text-sm font-semibold">Browse markets</button>
+                  </div>
                 )}
               </div>
             </div>
@@ -403,7 +388,7 @@ export default function DashboardPage() {
 
       <BottomNav />
       {showWelcome && <WelcomeModal onViewAssets={() => { dismissWelcome(); setShowAssets(true); }} onClose={dismissWelcome} />}
-      {showAssets && <AssetsModal onProceed={() => setShowAssets(false)} onClose={() => setShowAssets(false)} portfolioValue={displayValue} />}
+      {showAssets && <AssetsModal onProceed={() => setShowAssets(false)} onClose={() => setShowAssets(false)} />}
       {showWithdraw && <WithdrawModal onClose={() => setShowWithdraw(false)} />}
 
       <style>{`

@@ -16,16 +16,17 @@ export default function CoinDetailPage() {
   const id = params?.id ?? "";
   const [, navigate] = useLocation();
   const [period, setPeriod] = useState<Period>("7");
+  const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
   const [showBuy, setShowBuy] = useState(false);
   const { toggleWatchlist, isWatchlisted } = useTransactions();
 
-  const { data: coin, isLoading } = useQuery({
+  const { data: coin, isLoading, isError, refetch } = useQuery({
     queryKey: ["coin-detail", id],
     queryFn: () => getCoinDetail(id),
     enabled: !!id,
   });
 
-  const { data: chart } = useQuery({
+  const { data: chart, isError: chartError, refetch: refetchChart } = useQuery({
     queryKey: ["coin-chart", id, period],
     queryFn: () => getCoinChart(id, period),
     enabled: !!id,
@@ -54,6 +55,16 @@ export default function CoinDetailPage() {
   if (isLoading) return (
     <div className="min-h-screen bg-[#0a0b0f] flex items-center justify-center">
       <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+
+  if (isError) return (
+    <div className="min-h-screen bg-[#0a0b0f] flex flex-col items-center justify-center gap-4 px-4 text-center" role="alert">
+      <p className="text-gray-300">Market details couldn’t be loaded.</p>
+      <div className="flex items-center gap-4">
+        <button onClick={() => void refetch()} className="text-blue-400">Try again</button>
+        <button onClick={() => navigate("/markets")} className="text-gray-400">Back to markets</button>
+      </div>
     </div>
   );
 
@@ -111,7 +122,12 @@ export default function CoinDetailPage() {
               </button>
             ))}
           </div>
-          {chartData.length > 0 ? (
+          {chartError && chartData.length === 0 ? (
+            <div className="h-[180px] flex flex-col items-center justify-center gap-2 text-gray-500 text-sm" role="alert">
+              <span>Chart data couldn’t be loaded.</span>
+              <button onClick={() => void refetchChart()} className="text-blue-400">Try again</button>
+            </div>
+          ) : chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height={180}>
               <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
                 <defs>
@@ -164,18 +180,18 @@ export default function CoinDetailPage() {
 
         {/* Buy / Sell buttons */}
         <div className="grid grid-cols-2 gap-3 pb-4">
-          <button onClick={() => setShowBuy(true)}
+          <button onClick={() => { setTradeType("buy"); setShowBuy(true); }}
             className="bg-green-600 hover:bg-green-700 text-white font-semibold py-4 rounded-xl text-sm transition-colors">
             Buy {coin.symbol.toUpperCase()}
           </button>
-          <button onClick={() => setShowBuy(true)}
+          <button onClick={() => { setTradeType("sell"); setShowBuy(true); }}
             className="bg-red-600/80 hover:bg-red-700 text-white font-semibold py-4 rounded-xl text-sm transition-colors">
             Sell {coin.symbol.toUpperCase()}
           </button>
         </div>
       </div>
 
-      {showBuy && marketData && <BuyModal coin={marketData} onClose={() => setShowBuy(false)} />}
+      {showBuy && marketData && <BuyModal coin={marketData} defaultType={tradeType} onClose={() => setShowBuy(false)} />}
     </div>
   );
 }

@@ -1,16 +1,43 @@
 import { usePendingDeposit } from "@/context/PendingDepositContext";
+import { useTransactions } from "@/context/TransactionContext";
+import { useQuery } from "@tanstack/react-query";
+import { getMarkets } from "@/services/coingecko";
 
 interface Props {
   onProceed: () => void;
   onClose: () => void;
-  portfolioValue?: number;
 }
 
-export default function AssetsModal({ onProceed, onClose, portfolioValue = 345560.00 }: Props) {
+export default function AssetsModal({ onProceed, onClose }: Props) {
   const { completed, availableAmount } = usePendingDeposit();
-  const availableBalance = availableAmount;
-  const holdings = [
-    { symbol: "$", name: "USD Coin", sub: "USDC · Sim only", value: null, color: "#2775ca" },
+  const { holdings } = useTransactions();
+  const { data: markets = [] } = useQuery({
+    queryKey: ["markets-portfolio"],
+    queryFn: () => getMarkets(1, 50),
+    staleTime: 30_000,
+  });
+  const assets = [
+    ...holdings.map((holding) => {
+      const market = markets.find((coin) => coin.id === holding.coinId);
+      return {
+        id: holding.coinId,
+        symbol: holding.coinSymbol.toUpperCase(),
+        name: holding.coinName,
+        sub: `${holding.amount} ${holding.coinSymbol.toUpperCase()}`,
+        value: holding.amount * (market?.current_price ?? holding.avgBuyPrice),
+        status: "Tracked",
+        color: "#2775ca",
+      };
+    }),
+    {
+      id: "usdc",
+      symbol: "＄",
+      name: "USD Coin",
+      sub: "USDC · Sim only",
+      value: availableAmount,
+      status: completed ? "Available" : "Pending",
+      color: "#2775ca",
+    },
   ];
 
   return (
@@ -33,23 +60,23 @@ export default function AssetsModal({ onProceed, onClose, portfolioValue = 34556
           </div>
         </div>
         <div className="space-y-3 mb-4">
-          {holdings.map((h) => (
-            <div key={h.name} className="bg-[#0d1117] rounded-xl p-3 flex items-center gap-3 border border-[#1e2530]">
-              <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: h.color }}>{h.symbol}</div>
+          {assets.map((asset) => (
+            <div key={asset.id} className="bg-[#0d1117] rounded-xl p-3 flex items-center gap-3 border border-[#1e2530]">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: asset.color }}>{asset.symbol}</div>
               <div className="flex-1">
-                <p className="text-white text-sm font-medium">{h.name}</p>
-                <p className="text-gray-400 text-xs">{h.sub}</p>
+                <p className="text-white text-sm font-medium">{asset.name}</p>
+                <p className="text-gray-400 text-xs">{asset.sub}</p>
               </div>
               <div className="text-right">
-                <p className="text-white text-sm font-semibold">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })} USDC</p>
-                <p className={completed ? "text-green-400 text-xs" : "text-amber-400 text-xs"}>{completed ? "Available" : "Pending"}</p>
+                <p className="text-white text-sm font-semibold">${asset.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                <p className={asset.status === "Pending" ? "text-amber-400 text-xs" : "text-green-400 text-xs"}>{asset.status}</p>
               </div>
             </div>
           ))}
         </div>
         <div className="bg-[#0a1226] rounded-xl p-4 flex items-center justify-between mb-4 border border-blue-900/30">
           <p className="text-gray-400 text-xs">Available balance</p>
-          <p className="text-white font-bold text-lg">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+          <p className="text-white font-bold text-lg">${availableAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
         </div>
         <button onClick={onProceed} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-xl transition-colors text-sm">
           Proceed to Dashboard

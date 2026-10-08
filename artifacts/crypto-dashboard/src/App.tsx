@@ -21,6 +21,7 @@ import CryptoAIPage from "@/pages/CryptoAI";
 import CoinDetailPage from "@/pages/CoinDetail";
 import TransactionsPage from "@/pages/Transactions";
 import RecoveryPage from "@/pages/Recovery";
+import NotFoundPage from "@/pages/not-found";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -77,7 +78,7 @@ function Router() {
       <Route path="/coin/:id" component={() => <ProtectedRoute component={CoinDetailPage} />} />
       <Route path="/transactions" component={() => <ProtectedRoute component={TransactionsPage} />} />
       <Route path="/recovery" component={() => <ProtectedRoute component={RecoveryPage} />} />
-      <Route component={HomeRedirect} />
+      <Route component={NotFoundPage} />
     </Switch>
   );
 }

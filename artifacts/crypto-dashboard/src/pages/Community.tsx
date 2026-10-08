@@ -5,6 +5,7 @@ import { useLocation } from "wouter";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
 import { getMarkets, fmt, fmtPct } from "@/services/coingecko";
+import { toast } from "sonner";
 
 type Tab = "Feed" | "Trending" | "Leaderboard";
 
@@ -177,10 +178,10 @@ export default function CommunityPage() {
                     <Heart className={`w-3.5 h-3.5 ${likedPosts.has(post.id) ? "fill-red-400" : ""}`} />
                     {post.likes + (likedPosts.has(post.id) ? 1 : 0)}
                   </button>
-                  <button className="flex items-center gap-1.5 text-gray-500 text-xs">
+                  <button onClick={() => toast.info("Comments are not available yet.")} className="flex items-center gap-1.5 text-gray-500 text-xs">
                     <MessageCircle className="w-3.5 h-3.5" /> {post.comments}
                   </button>
-                  <button className="flex items-center gap-1.5 text-gray-500 text-xs ml-auto">
+                  <button onClick={() => toast.info("Sharing is not available yet.")} className="flex items-center gap-1.5 text-gray-500 text-xs ml-auto">
                     <Share2 className="w-3.5 h-3.5" /> Share
                   </button>
                 </div>

@@ -21,7 +21,11 @@ export default function BuyModal({ coin, onClose, defaultType = "buy" }: Props) 
 
   const handleSubmit = () => {
     const amt = parseFloat(amount);
-    if (!amt || amt <= 0) { toast.error("Enter a valid amount"); return; }
+    if (!Number.isFinite(amt) || amt <= 0) { toast.error("Enter a valid amount"); return; }
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(total)) {
+      toast.error("A valid market price is unavailable");
+      return;
+    }
     if (type === "sell" && (!holding || holding.amount < amt)) {
       toast.error("Insufficient balance");
       return;
