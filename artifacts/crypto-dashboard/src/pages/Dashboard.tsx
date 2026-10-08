@@ -104,8 +104,6 @@ export default function DashboardPage() {
             <p className="text-white text-4xl font-bold tracking-tight mb-0.5">
               ${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </p>
-            <p className="text-blue-300/70 text-sm mb-4">USDC · Simulated balance; no real funds are held</p>
-
             <div className="flex items-center gap-3 mb-5">
               <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${allCoinsUp ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"}`}>
                 {allCoinsUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}

@@ -209,7 +209,7 @@ describe("authentication and navigation flows", () => {
     const view = renderApp("/portfolio");
     expect(screen.getByRole("button", { name: /^Withdraw$/ })).toBeDisabled();
     expect(screen.getByText("Available balance")).toBeInTheDocument();
-    expect(screen.getByText("USDC · Simulated balance; no real funds are held")).toBeInTheDocument();
+    expect(screen.queryByText("USDC · Simulated balance; no real funds are held")).not.toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     view.unmount();
     renderApp("/transactions");
