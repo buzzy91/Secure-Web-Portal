@@ -51,8 +51,6 @@ export default function Welcome() {
               </li>
             ))}
           </ul>
-          <hr className="my-6 border-white/10" />
-          <p className="text-xs text-[#8b98a9]">Never share a seed phrase, private key, password, or one-time code—even with someone claiming they can recover funds.</p>
         </aside>
       </main>
     </div>
