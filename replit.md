@@ -10,6 +10,9 @@ A React dashboard for viewing cryptocurrency markets, portfolio activity, transa
 - `pnpm --filter @workspace/crypto-dashboard run test:flows` — run the existing UI flow tests.
 - `pnpm install --filter @workspace/crypto-dashboard... --frozen-lockfile` — install the dashboard and its required workspace dependencies.
 - `pnpm install --filter @workspace/api-server... --frozen-lockfile` — install the API server and its shared libraries.
+- `pnpm install --filter @workspace/crypto-dashboard... --filter @workspace/api-server... --frozen-lockfile` — install both app services together without installing the unused mockup sandbox.
+- `GET /api/healthz` — check API availability; a healthy service returns `{"status":"ok"}`.
+- `PORT=20512 BASE_PATH=/ pnpm --filter @workspace/crypto-dashboard run build` — check the frontend production build from the shell; managed workflows supply these variables automatically.
 - Workflows supply `PORT` and `BASE_PATH`. Replit-managed Clerk provisions its keys automatically; do not copy their values into source.
 - The API service owns `/api`, including Clerk's production proxy at `/api/__clerk`. The mockup sandbox is not needed to run the app.
 - Market data is fetched directly from CoinGecko's public API and may be subject to availability and rate limits. The existing portfolio/trading interface is not a real trading or custody service.
