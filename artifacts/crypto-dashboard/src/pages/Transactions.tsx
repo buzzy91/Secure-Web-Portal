@@ -116,7 +116,7 @@ export default function TransactionsPage() {
                     {pendingDeposit.completed ? "COMPLETED" : "PENDING"}
                   </span>
                 </div>
-                <p className="text-gray-500 text-[10px]">Simulated USDC transfer · 5-hour processing period</p>
+                <p className="text-gray-500 text-[10px]">Sim only · USDC transfer · 5-hour processing</p>
               </div>
                <p className="text-white text-sm font-black">${pendingDeposit.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })} USDC</p>
             </div>
@@ -131,7 +131,7 @@ export default function TransactionsPage() {
                 ))}
               </div>
               {pendingDeposit.completed && (
-                 <p className="text-gray-500 text-[11px] mt-2">Added to the simulated balance · No real funds moved</p>
+                 <p className="text-gray-500 text-[11px] mt-2">Sim only</p>
               )}
             </div>
           </div>

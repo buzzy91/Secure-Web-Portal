@@ -44,7 +44,7 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
             <div>
               <p className="text-white text-sm font-semibold mb-1">{completed ? "Transfer completed" : "Transfer pending"}</p>
               <p className="text-gray-400 text-xs leading-relaxed">
-                The simulated ${amount.toLocaleString("en-US")} USDC transfer {completed ? "is available for withdrawal." : "will become available for withdrawal five hours after its saved start time."} No real funds are moved.
+                Sim only. The ${amount.toLocaleString("en-US")} USDC transfer {completed ? "is available for withdrawal." : "will become available for withdrawal five hours after its saved start time."}
               </p>
             </div>
           </div>

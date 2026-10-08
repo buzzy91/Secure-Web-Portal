@@ -216,7 +216,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("$20,000.00 USDC")).toBeInTheDocument();
     expect(screen.getByText("PENDING")).toBeInTheDocument();
     expect(screen.getByText("4/5")).toBeInTheDocument();
-    expect(screen.getByText("Simulated USDC transfer · 5-hour processing period")).toBeInTheDocument();
+    expect(screen.getByText("Sim only · USDC transfer · 5-hour processing")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
   });
 
@@ -234,8 +234,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
     expect(screen.getByRole("heading", { name: "Withdrawal request" })).toBeInTheDocument();
-    expect(screen.getByText("No real transfers are made.")).toBeInTheDocument();
-    expect(screen.getByText("No funds are sent. This is not a real withdrawal.")).toBeInTheDocument();
+    expect(screen.getByText("Sim only")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
     expect(screen.getByDisplayValue("Francisca")).toBeInTheDocument();

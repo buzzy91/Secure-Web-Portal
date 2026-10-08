@@ -10,7 +10,7 @@ export default function AssetsModal({ onProceed, onClose, portfolioValue = 34556
   const { completed, availableAmount } = usePendingDeposit();
   const availableBalance = availableAmount;
   const holdings = [
-    { symbol: "$", name: "USD Coin", sub: "USDC · Simulated asset", value: null, color: "#2775ca" },
+    { symbol: "$", name: "USD Coin", sub: "USDC · Sim only", value: null, color: "#2775ca" },
   ];
 
   return (
@@ -29,7 +29,7 @@ export default function AssetsModal({ onProceed, onClose, portfolioValue = 34556
           </div>
           <div>
             <h2 className="text-white font-bold text-lg">Assets</h2>
-             <p className="text-gray-400 text-xs">Simulated balance · No real funds · Francisca</p>
+             <p className="text-gray-400 text-xs">Sim only · Francisca</p>
           </div>
         </div>
         <div className="space-y-3 mb-4">
