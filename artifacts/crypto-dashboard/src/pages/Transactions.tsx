@@ -116,7 +116,7 @@ export default function TransactionsPage() {
                     {pendingDeposit.completed ? "COMPLETED" : "PENDING"}
                   </span>
                 </div>
-                <p className="text-gray-500 text-[10px]">Sim only · USDC transfer · 5-hour processing</p>
+                <p className="text-gray-500 text-[10px]">Sim only · USDC transfer</p>
               </div>
                <p className="text-white text-sm font-black">${pendingDeposit.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })} USDC</p>
             </div>

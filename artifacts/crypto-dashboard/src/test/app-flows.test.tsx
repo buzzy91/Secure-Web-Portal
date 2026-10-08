@@ -216,7 +216,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("$20,000.00 USDC")).toBeInTheDocument();
     expect(screen.getByText("PENDING")).toBeInTheDocument();
     expect(screen.getByText("4/5")).toBeInTheDocument();
-    expect(screen.getByText("Sim only · USDC transfer · 5-hour processing")).toBeInTheDocument();
+    expect(screen.getByText("Sim only · USDC transfer")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
   });
 
