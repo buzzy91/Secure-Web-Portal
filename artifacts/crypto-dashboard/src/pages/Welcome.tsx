@@ -38,7 +38,7 @@ export default function Welcome() {
             <Link href="/sign-up" className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl px-6 py-3.5 text-center">Get started</Link>
             <Link href="/sign-in" className="border border-white/20 hover:bg-white/5 text-[#e6edf3] rounded-xl px-6 py-3.5 text-center">Sign in to review details</Link>
           </div>
-          <p className="mt-5 text-xs text-[#8b98a9] max-w-md">Recovery is never guaranteed. Verify any provider and payment request independently before sending funds.</p>
+          <p className="mt-5 text-xs text-[#8b98a9] max-w-md">Recovery isn't guaranteed. Verify providers and payment requests before paying.</p>
         </section>
         <aside className="bg-[#161b22] border border-[#30363d] rounded-2xl p-6 sm:p-8">
           <p className="text-xs uppercase tracking-widest text-cyan-400">Before you proceed</p>
