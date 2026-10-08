@@ -25,12 +25,12 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
             </svg>
           </div>
 
-          <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mb-2">DEMO ACCOUNT</p>
+          <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mb-2">ACCOUNT OVERVIEW</p>
           <h2 id="welcome-title" className="text-2xl font-bold text-white mb-1">
             Welcome back,
           </h2>
            <p className="text-2xl font-bold text-blue-400 mb-3">Francisca</p>
-          <p className="text-gray-400 text-sm">Your demo recovery dashboard is ready.</p>
+          <p className="text-gray-400 text-sm">Your recovery dashboard is ready.</p>
         </div>
 
         <div className="bg-[#0a1e15] border border-green-900/40 rounded-xl p-4 mb-5">
@@ -42,9 +42,9 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
               </svg>
             </div>
             <div>
-              <p className="text-white text-sm font-semibold mb-1">{completed ? "Demo transfer completed" : "Demo transfer pending"}</p>
+              <p className="text-white text-sm font-semibold mb-1">{completed ? "Transfer completed" : "Transfer pending"}</p>
               <p className="text-gray-400 text-xs leading-relaxed">
-                The simulated ${amount.toLocaleString("en-US")} USDC transfer {completed ? "is available for demo withdrawal." : "will become available for demo withdrawal five hours after its saved start time."} No real funds are moved.
+                The simulated ${amount.toLocaleString("en-US")} USDC transfer {completed ? "is available for withdrawal." : "will become available for withdrawal five hours after its saved start time."} No real funds are moved.
               </p>
             </div>
           </div>
@@ -58,7 +58,7 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
             <path d="M23 6l-9.5 9.5-5-5L1 18" />
             <path d="M17 6h6v6" />
           </svg>
-          View demo assets
+          View assets
         </button>
       </div>
     </div>

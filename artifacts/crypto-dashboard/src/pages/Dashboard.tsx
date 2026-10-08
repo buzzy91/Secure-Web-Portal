@@ -88,10 +88,6 @@ export default function DashboardPage() {
                 </div>
                 <div>
                    <p className="text-blue-200 text-xs font-medium">Francisca's Portfolio</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse inline-block" />
-                    <span className="text-green-400 text-[10px] font-semibold">DEMO ACCOUNT</span>
-                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -104,11 +100,11 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <p className="text-blue-200/70 text-xs mb-1 uppercase tracking-wider">Demo available balance</p>
+            <p className="text-blue-200/70 text-xs mb-1 uppercase tracking-wider">Available balance</p>
             <p className="text-white text-4xl font-bold tracking-tight mb-0.5">
               ${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </p>
-            <p className="text-blue-300/70 text-sm mb-4">USDC · Simulation only, no real funds</p>
+            <p className="text-blue-300/70 text-sm mb-4">USDC · Simulated balance; no real funds are held</p>
 
             <div className="flex items-center gap-3 mb-5">
               <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${allCoinsUp ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"}`}>
@@ -298,7 +294,7 @@ export default function DashboardPage() {
               <div className="rounded-2xl border border-red-800/50 bg-red-950/30 p-4">
                 <p className="text-red-400 text-xs font-bold uppercase tracking-wider mb-1">Withdrawal notification</p>
                 <p className="text-gray-200 text-sm">A withdrawal failed after the 5-hour confirmation period.</p>
-                <p className="text-gray-400 text-xs mt-1">Demo requests do not send real funds.</p>
+                <p className="text-gray-400 text-xs mt-1">Requests do not send real funds.</p>
               </div>
             )}
             <div className={`rounded-2xl border p-4 ${pendingDeposit.completed ? "bg-green-950/20 border-green-800/40" : "bg-amber-950/20 border-amber-800/40"}`}>
@@ -316,7 +312,7 @@ export default function DashboardPage() {
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-gray-400">Demo processing steps</span>
+                  <span className="text-gray-400">Processing steps</span>
                   <span className={pendingDeposit.completed ? "text-green-400 font-bold" : "text-amber-400 font-bold"}>{pendingDeposit.confirmations}/5</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
@@ -325,7 +321,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
                 {pendingDeposit.completed && (
-                  <p className="text-gray-500 text-[11px] mt-2">Added to demo balance · Demo withdrawal is now available</p>
+                  <p className="text-gray-500 text-[11px] mt-2">Added to the simulated balance · Withdrawal is available</p>
                 )}
               </div>
             </div>

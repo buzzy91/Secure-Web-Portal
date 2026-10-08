@@ -96,7 +96,7 @@ export default function WithdrawModal({ onClose }: Props) {
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={step === "pending" || step === "failed" ? undefined : onClose} />
 
       <div className="relative w-full max-w-sm bg-[#0f1923] rounded-t-3xl sm:rounded-3xl border border-[#1e2530] max-h-[90vh] overflow-y-auto">
-        <p className="px-5 pt-4 text-amber-300 text-xs">Demo only — no real transfers are made.</p>
+        <p className="px-5 pt-4 text-amber-300 text-xs">No real transfers are made.</p>
 
         {/* ── STEP 1: METHOD SELECTION ── */}
         {step === "method" && (
@@ -107,8 +107,8 @@ export default function WithdrawModal({ onClose }: Props) {
                   <span className="text-blue-400 font-bold text-sm">$</span>
                 </div>
                 <div>
-                  <h2 className="text-white font-bold text-base">Demo withdrawal</h2>
-                  <p className="text-gray-400 text-xs">Simulation only — no funds are sent</p>
+                  <h2 className="text-white font-bold text-base">Withdrawal request</h2>
+                  <p className="text-gray-400 text-xs">No funds are sent. This is not a real withdrawal.</p>
                 </div>
               </div>
               <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#1e2530] flex items-center justify-center">
@@ -119,7 +119,7 @@ export default function WithdrawModal({ onClose }: Props) {
               {!depositCompleted && (
                 <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 p-3 text-center">
                   <p className="text-amber-400 text-xs font-semibold">Withdrawal unavailable</p>
-                   <p className="text-gray-500 text-[11px] mt-1">Available after the five-hour demo transfer period.</p>
+                   <p className="text-gray-500 text-[11px] mt-1">Available after the five-hour processing period.</p>
                 </div>
               )}
               {METHODS.map((m) => (
@@ -174,10 +174,10 @@ export default function WithdrawModal({ onClose }: Props) {
             </div>
 
             <div className="rounded-2xl p-4 mb-4 text-center" style={{ background: "linear-gradient(135deg, #0f2042, #1a1060)" }}>
-              <p className="text-blue-200/70 text-xs mb-1">Available for demo withdrawal · USDC</p>
+              <p className="text-blue-200/70 text-xs mb-1">Available balance · USDC</p>
               <p className="text-white text-2xl font-black">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
               <p className={`text-xs mt-1 font-medium ${depositCompleted ? "text-green-400" : "text-amber-400"}`}>
-                {depositCompleted ? "Demo balance ready · No real funds" : "Demo transfer pending"}
+                {depositCompleted ? "Balance ready · No real funds are sent" : "Transfer pending · No real funds are sent"}
               </p>
             </div>
 
@@ -228,7 +228,7 @@ export default function WithdrawModal({ onClose }: Props) {
                 <button onClick={() => setAmount(availableBalance.toFixed(2))} className="text-blue-400 text-xs font-bold">MAX</button>
               </div>
               <p className={requestedAmount > availableBalance ? "text-red-400 text-xs mt-1.5 px-1" : "text-gray-400 text-xs mt-1.5 px-1"}>
-                {requestedAmount > availableBalance ? "Amount exceeds the available demo balance." : "Enter a demo amount up to the available USDC balance."}
+                {requestedAmount > availableBalance ? "Amount exceeds the available balance." : "Enter an amount up to the available USDC balance."}
               </p>
             </div>
 
@@ -250,7 +250,7 @@ export default function WithdrawModal({ onClose }: Props) {
             <div className="bg-amber-900/20 border border-amber-800/40 rounded-xl p-3.5 flex items-start gap-2.5 mb-5">
               <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
               <p className="text-gray-300 text-xs leading-relaxed">
-                Demo requests have a <span className="text-white font-bold">5-hour review period</span>. This interface does not execute real withdrawals.
+                Withdrawal requests have a <span className="text-white font-bold">5-hour review period</span>. This interface does not execute real withdrawals.
               </p>
             </div>
 

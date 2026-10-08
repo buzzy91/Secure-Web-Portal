@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export const FAILURE_REASON =
-  "Demo withdrawal not executed. This interface does not send real funds.";
+  "Withdrawal not executed. This interface does not send real funds.";
 
 const REVIEW_PERIOD_MS = 5 * 60 * 60 * 1000;
 

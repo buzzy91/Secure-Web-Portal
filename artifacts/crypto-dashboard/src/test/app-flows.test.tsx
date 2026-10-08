@@ -199,7 +199,7 @@ describe("authentication and navigation flows", () => {
     }
   });
 
-  it("keeps demo withdrawal disabled before five hours and shows the pending 20,000 USDC transfer", () => {
+  it("keeps withdrawal disabled before five hours and shows the pending simulated 20,000 USDC transfer", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     localStorage.setItem(
@@ -215,7 +215,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("4/5")).toBeInTheDocument();
   });
 
-  it("makes the 20,000 USDC demo balance and withdrawal option available on returning after five hours", async () => {
+  it("makes the 20,000 USDC simulated balance and withdrawal option available on returning after five hours", async () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     localStorage.setItem(
@@ -227,14 +227,14 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByRole("button", { name: /^Withdraw$/ })).toBeEnabled();
     expect(screen.getByText("$20,000.00")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
-    expect(screen.getByRole("heading", { name: "Demo withdrawal" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Withdrawal request" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
     expect(screen.getByDisplayValue("Francisca")).toBeInTheDocument();
     expect(screen.getByText("USD Coin (USDC)")).toBeInTheDocument();
     await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "20001");
     await user.type(screen.getByPlaceholderText("Enter destination BTC wallet address"), "demo-wallet-address");
     expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
-    expect(screen.getByText("Amount exceeds the available demo balance.")).toBeInTheDocument();
+    expect(screen.getByText("Amount exceeds the available balance.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "MAX" }));
     expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeEnabled();
   });

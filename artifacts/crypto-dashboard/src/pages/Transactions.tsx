@@ -122,7 +122,7 @@ export default function TransactionsPage() {
             </div>
             <div className="mt-4">
               <div className="flex justify-between text-xs mb-2">
-                <span className="text-gray-400">Demo processing steps</span>
+                 <span className="text-gray-400">Processing steps</span>
                 <span className={pendingDeposit.completed ? "text-green-400 font-bold" : "text-amber-400 font-bold"}>{pendingDeposit.confirmations}/5</span>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
@@ -131,7 +131,7 @@ export default function TransactionsPage() {
                 ))}
               </div>
               {pendingDeposit.completed && (
-                <p className="text-gray-500 text-[11px] mt-2">Completed in the demo balance · No real funds moved</p>
+                 <p className="text-gray-500 text-[11px] mt-2">Added to the simulated balance · No real funds moved</p>
               )}
             </div>
           </div>
