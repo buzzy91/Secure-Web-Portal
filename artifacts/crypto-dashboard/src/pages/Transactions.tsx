@@ -116,13 +116,13 @@ export default function TransactionsPage() {
                     {pendingDeposit.completed ? "COMPLETED" : "PENDING"}
                   </span>
                 </div>
-                <p className="text-gray-500 text-[10px]">sim transaction</p>
+                <p className="text-gray-500 text-[10px]">Simulated USDC transfer · 5-hour processing period</p>
               </div>
-               <p className="text-white text-sm font-black">${pendingDeposit.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+               <p className="text-white text-sm font-black">${pendingDeposit.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })} USDC</p>
             </div>
             <div className="mt-4">
               <div className="flex justify-between text-xs mb-2">
-                <span className="text-gray-400">Network confirmations</span>
+                <span className="text-gray-400">Demo processing steps</span>
                 <span className={pendingDeposit.completed ? "text-green-400 font-bold" : "text-amber-400 font-bold"}>{pendingDeposit.confirmations}/5</span>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
@@ -131,7 +131,7 @@ export default function TransactionsPage() {
                 ))}
               </div>
               {pendingDeposit.completed && (
-                <p className="text-gray-500 text-[11px] mt-2">Confirmed and added to available balance</p>
+                <p className="text-gray-500 text-[11px] mt-2">Completed in the demo balance · No real funds moved</p>
               )}
             </div>
           </div>

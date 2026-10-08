@@ -1,12 +1,14 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
-const AMOUNT = 66320;
+export const DEMO_DEPOSIT_AMOUNT = 20_000;
+export const DEMO_DEPOSIT_DURATION_MS = 5 * 60 * 60 * 1000;
 const TOTAL_CONFIRMATIONS = 5;
-const CONFIRMATION_INTERVAL_MS = (4 * 60 * 60 * 1000) / TOTAL_CONFIRMATIONS;
+const CONFIRMATION_INTERVAL_MS = DEMO_DEPOSIT_DURATION_MS / TOTAL_CONFIRMATIONS;
 const STARTED_AT_KEY = "crypto_pending_deposit_started_at";
 
 interface PendingDepositState {
   amount: number;
+  asset: "USDC";
   confirmations: number;
   completed: boolean;
   availableAmount: number;
@@ -30,17 +32,29 @@ export function PendingDepositProvider({ children, storageScope }: { children: R
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const interval = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(interval);
-  }, []);
+    const refresh = () => setNow(Date.now());
+    const interval = window.setInterval(refresh, 60_000);
+    const completion = window.setTimeout(
+      refresh,
+      Math.max(0, startedAt + DEMO_DEPOSIT_DURATION_MS - Date.now()),
+    );
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(completion);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [startedAt]);
 
   const confirmations = Math.min(
     TOTAL_CONFIRMATIONS,
     Math.floor(Math.max(0, now - startedAt) / CONFIRMATION_INTERVAL_MS),
   );
   const completed = confirmations >= TOTAL_CONFIRMATIONS;
-  const availableAmount = completed ? AMOUNT : 0;
-  const state: PendingDepositState = { amount: AMOUNT, confirmations, completed, availableAmount };
+  const availableAmount = completed ? DEMO_DEPOSIT_AMOUNT : 0;
+  const state: PendingDepositState = { amount: DEMO_DEPOSIT_AMOUNT, asset: "USDC", confirmations, completed, availableAmount };
 
   return <PendingDepositContext.Provider value={state}>{children}</PendingDepositContext.Provider>;
 }

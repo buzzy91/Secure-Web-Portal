@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import App from "@/App";
+import { DEMO_DEPOSIT_DURATION_MS } from "@/context/PendingDepositContext";
 
 const authState = vi.hoisted(() => ({
   isLoaded: true,
@@ -90,7 +91,7 @@ describe("authentication and navigation flows", () => {
     renderApp();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Crypto recovery\s*starts with care\./);
     expect(window.location.pathname).toBe("/");
-    expect(screen.queryByText("William's Portfolio")).not.toBeInTheDocument();
+    expect(screen.queryByText("Francisca's Portfolio")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Get started" }));
     expect(screen.getByTestId("clerk-sign-up")).toHaveAttribute("data-path", "/sign-up");
@@ -101,7 +102,7 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     renderApp();
-    expect(await screen.findByText("William's Portfolio")).toBeInTheDocument();
+    expect(await screen.findByText("Francisca's Portfolio")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/portfolio");
     expect(localStorage.getItem("crypto_transactions_v3:user_test_one")).toBe("[]");
     expect(localStorage.getItem("crypto_transactions_v3")).toBeNull();
@@ -142,7 +143,7 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     view.rerender(<App />);
-    expect(await screen.findByText("William's Portfolio")).toBeInTheDocument();
+    expect(await screen.findByText("Francisca's Portfolio")).toBeInTheDocument();
   });
 
   it("uses Clerk to sign out and returns signed-out users to the welcome page", async () => {
@@ -165,10 +166,10 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     const view = renderApp("/portfolio");
-    await screen.findByText("William's Portfolio");
+    await screen.findByText("Francisca's Portfolio");
     authState.userId = "user_test_two";
     view.rerender(<App />);
-    await screen.findByText("William's Portfolio");
+    await screen.findByText("Francisca's Portfolio");
     expect(localStorage.getItem("crypto_transactions_v3:user_test_one")).toBe("[]");
     expect(localStorage.getItem("crypto_transactions_v3:user_test_two")).toBe("[]");
     expect(localStorage.getItem("crypto_transactions_v3")).toBe("legacy-records");
@@ -179,10 +180,10 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
     renderApp();
-    await screen.findByText("William's Portfolio");
+    await screen.findByText("Francisca's Portfolio");
 
     const routes = [
-      { label: "Portfolio", path: "/portfolio", content: "William's Portfolio" },
+      { label: "Portfolio", path: "/portfolio", content: "Francisca's Portfolio" },
       { label: "Markets", path: "/markets", content: "Markets" },
       { label: "Watchlist", path: "/watchlist", content: "Watchlist" },
       { label: "Community", path: "/community", content: "Community" },
@@ -196,5 +197,45 @@ describe("authentication and navigation flows", () => {
       });
       expect(screen.getAllByText(route.content, { exact: true }).length).toBeGreaterThan(0);
     }
+  });
+
+  it("keeps demo withdrawal disabled before five hours and shows the pending 20,000 USDC transfer", () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    localStorage.setItem(
+      "crypto_pending_deposit_started_at:user_test_one",
+      String(Date.now() - DEMO_DEPOSIT_DURATION_MS + 60_000),
+    );
+    const view = renderApp("/portfolio");
+    expect(screen.getByRole("button", { name: /^Withdraw$/ })).toBeDisabled();
+    view.unmount();
+    renderApp("/transactions");
+    expect(screen.getByText("$20,000.00 USDC")).toBeInTheDocument();
+    expect(screen.getByText("PENDING")).toBeInTheDocument();
+    expect(screen.getByText("4/5")).toBeInTheDocument();
+  });
+
+  it("makes the 20,000 USDC demo balance and withdrawal option available on returning after five hours", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    localStorage.setItem(
+      "crypto_pending_deposit_started_at:user_test_one",
+      String(Date.now() - DEMO_DEPOSIT_DURATION_MS - 1_000),
+    );
+    const user = userEvent.setup();
+    renderApp("/portfolio");
+    expect(screen.getByRole("button", { name: /^Withdraw$/ })).toBeEnabled();
+    expect(screen.getByText("$20,000.00")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
+    expect(screen.getByRole("heading", { name: "Demo withdrawal" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
+    expect(screen.getByDisplayValue("Francisca")).toBeInTheDocument();
+    expect(screen.getByText("USD Coin (USDC)")).toBeInTheDocument();
+    await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "20001");
+    await user.type(screen.getByPlaceholderText("Enter destination BTC wallet address"), "demo-wallet-address");
+    expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
+    expect(screen.getByText("Amount exceeds the available demo balance.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "MAX" }));
+    expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeEnabled();
   });
 });

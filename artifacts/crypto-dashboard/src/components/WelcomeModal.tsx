@@ -1,14 +1,17 @@
+import { usePendingDeposit } from "@/context/PendingDepositContext";
+
 interface Props {
   onViewAssets: () => void;
   onClose: () => void;
 }
 
 export default function WelcomeModal({ onViewAssets, onClose }: Props) {
+  const { amount, completed } = usePendingDeposit();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="fixed inset-0 z-50 flex items-center justify-center px-4">
       <div className="absolute inset-0 bg-black/70" />
       <div className="relative w-full max-w-sm bg-[#0f1923] rounded-2xl border border-[#1e2530] p-6">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400">
+        <button aria-label="Dismiss welcome" onClick={onClose} className="absolute top-4 right-4 text-gray-400">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
@@ -22,12 +25,12 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
             </svg>
           </div>
 
-          <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mb-2">SECURE ACCESS GRANTED</p>
-          <h2 className="text-2xl font-bold text-white mb-1">
+          <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mb-2">DEMO ACCOUNT</p>
+          <h2 id="welcome-title" className="text-2xl font-bold text-white mb-1">
             Welcome back,
           </h2>
-           <h2 className="text-2xl font-bold text-blue-400 mb-3">William</h2>
-          <p className="text-gray-400 text-sm">Your account has been successfully verified.</p>
+           <p className="text-2xl font-bold text-blue-400 mb-3">Francisca</p>
+          <p className="text-gray-400 text-sm">Your demo recovery dashboard is ready.</p>
         </div>
 
         <div className="bg-[#0a1e15] border border-green-900/40 rounded-xl p-4 mb-5">
@@ -39,10 +42,9 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
               </svg>
             </div>
             <div>
-              <p className="text-white text-sm font-semibold mb-1">Investigation Complete — Assets Released</p>
+              <p className="text-white text-sm font-semibold mb-1">{completed ? "Demo transfer completed" : "Demo transfer pending"}</p>
               <p className="text-gray-400 text-xs leading-relaxed">
-                Following the completion of the compliance investigation, your portfolio assets have been reviewed and cleared. The following holdings are now{" "}
-                <span className="text-green-400">available for withdrawal.</span>
+                The simulated ${amount.toLocaleString("en-US")} USDC transfer {completed ? "is available for demo withdrawal." : "will become available for demo withdrawal five hours after its saved start time."} No real funds are moved.
               </p>
             </div>
           </div>
@@ -56,7 +58,7 @@ export default function WelcomeModal({ onViewAssets, onClose }: Props) {
             <path d="M23 6l-9.5 9.5-5-5L1 18" />
             <path d="M17 6h6v6" />
           </svg>
-          View Available Assets
+          View demo assets
         </button>
       </div>
     </div>

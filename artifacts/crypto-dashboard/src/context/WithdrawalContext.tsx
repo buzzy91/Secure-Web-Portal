@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export const FAILURE_REASON =
-  "Minimum amount to be withdrawn from the dashboard is $71,000 USDT.";
+  "Demo withdrawal not executed. This interface does not send real funds.";
 
 const REVIEW_PERIOD_MS = 5 * 60 * 60 * 1000;
 
@@ -46,6 +46,9 @@ function migrateWithdrawals(value: unknown): WithdrawalTx[] {
 
     return {
       ...withdrawal,
+      accountHolder: typeof withdrawal.accountHolder === "string"
+        ? withdrawal.accountHolder.replace(/\bWilliam(?: Nicholson)?\b/gi, "Francisca")
+        : "Francisca",
       expiresAt: new Date(expiresAt).toISOString(),
       status: withdrawal.status === "failed" || expired ? "failed" : "pending",
       failureReason:
