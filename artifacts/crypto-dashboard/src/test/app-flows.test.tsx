@@ -267,16 +267,15 @@ describe("authentication and navigation flows", () => {
     });
   });
 
-  it("does not show an unconfigured crypto payment address", async () => {
+  it("does not claim that an unconfigured recovery service or payment flow is available", () => {
     authState.isSignedIn = true;
     authState.userId = "user_test_one";
-    const user = userEvent.setup();
     renderApp("/recovery");
-    await user.click(screen.getByRole("button", { name: /Proceed to Payment/ }));
-    expect(screen.getByRole("heading", { name: "Payments unavailable" })).toBeInTheDocument();
-    expect(screen.getByText(/Do not send funds to a wallet address from this page/)).toBeInTheDocument();
-    expect(screen.queryByText(/bc1q/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Confirm Payment/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Recovery assistance is unavailable" })).toBeInTheDocument();
+    expect(screen.getByText(/No recovery provider or payment service is connected/)).toBeInTheDocument();
+    expect(screen.queryByText("$299.99")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Proceed to Payment/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Return to dashboard" })).toBeInTheDocument();
   });
 
   it("keeps withdrawal disabled before five hours and shows the pending simulated 20,000 USDC transfer", () => {
@@ -325,5 +324,12 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("Amount exceeds the available balance.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "MAX" }));
     expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Confirm Withdrawal" }));
+    expect(await screen.findByText("PENDING.")).toBeInTheDocument();
+    await waitFor(() => {
+      const withdrawals = JSON.parse(localStorage.getItem("crypto_withdrawals_v4:user_test_one") || "[]");
+      expect(withdrawals[0].status).toBe("pending");
+      expect(withdrawals[0].amount).toBe(20_000);
+    });
   });
 });

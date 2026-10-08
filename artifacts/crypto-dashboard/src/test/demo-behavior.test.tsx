@@ -8,7 +8,12 @@ import {
   usePendingDeposit,
 } from "@/context/PendingDepositContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
-import { WithdrawalProvider, useWithdrawals } from "@/context/WithdrawalContext";
+import {
+  FAILURE_REASON,
+  WithdrawalProvider,
+  useWithdrawals,
+  WITHDRAWAL_REVIEW_DURATION_MS,
+} from "@/context/WithdrawalContext";
 
 function renderDeposit(scope = "deposit_test_user") {
   return renderHook(usePendingDeposit, {
@@ -128,5 +133,39 @@ describe("saved demo recipient names", () => {
       ),
     });
     expect(result.current.withdrawals[0].accountHolder).toBe("Francisca");
+  });
+});
+
+describe("simulated withdrawal lifecycle", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-08T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("saves a withdrawal as pending and marks it failed when its review period expires", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <WithdrawalProvider storageScope="withdrawal_test_user">{children}</WithdrawalProvider>
+    );
+    const { result } = renderHook(useWithdrawals, { wrapper });
+    act(() => {
+      result.current.addWithdrawal({
+        amount: 100,
+        method: "Bitcoin (BTC)",
+        asset: "usdc",
+        accountHolder: "Test User",
+      });
+    });
+
+    expect(result.current.withdrawals[0].status).toBe("pending");
+    act(() => vi.advanceTimersByTime(WITHDRAWAL_REVIEW_DURATION_MS));
+    expect(result.current.withdrawals[0].status).toBe("failed");
+    expect(result.current.withdrawals[0].failureReason).toBe(FAILURE_REASON);
+    expect(JSON.parse(localStorage.getItem("crypto_withdrawals_v4:withdrawal_test_user") || "[]")[0].status).toBe("failed");
   });
 });

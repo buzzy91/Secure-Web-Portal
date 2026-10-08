@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, X, ChevronRight, AlertCircle, CheckCircle, XCircle } from "lucide-react";
-import { useWithdrawals, FAILURE_REASON } from "@/context/WithdrawalContext";
+import { useWithdrawals, FAILURE_REASON, WITHDRAWAL_REVIEW_DURATION_MS } from "@/context/WithdrawalContext";
 import { usePendingDeposit } from "@/context/PendingDepositContext";
 
 interface Props {
@@ -30,7 +30,7 @@ const METHODS = [
 const ASSETS = [
   { id: "usdc", name: "USD Coin (USDC)", balance: null },
 ];
-const REVIEW_PERIOD_SECONDS = 5 * 60 * 60;
+const REVIEW_PERIOD_SECONDS = WITHDRAWAL_REVIEW_DURATION_MS / 1000;
 
 function pad(n: number) {
   return String(n).padStart(2, "0");

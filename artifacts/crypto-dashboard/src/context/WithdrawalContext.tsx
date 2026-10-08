@@ -1,9 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-export const FAILURE_REASON =
-  "Sim only";
-
-const REVIEW_PERIOD_MS = 5 * 60 * 60 * 1000;
+export const FAILURE_REASON = "Sim only";
+export const WITHDRAWAL_REVIEW_DURATION_MS = 5 * 60 * 60 * 1000;
 
 export interface WithdrawalTx {
   id: string;
@@ -38,7 +36,7 @@ function migrateWithdrawals(value: unknown): WithdrawalTx[] {
     const submittedAt = new Date(withdrawal.date).getTime();
     const storedExpiry = new Date(withdrawal.expiresAt).getTime();
     const expiresAt = Number.isFinite(submittedAt)
-      ? submittedAt + REVIEW_PERIOD_MS
+      ? submittedAt + WITHDRAWAL_REVIEW_DURATION_MS
       : Number.isFinite(storedExpiry)
         ? storedExpiry
         : now;
@@ -73,18 +71,29 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
   }, [withdrawals, storageKey]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    const expiries = withdrawals
+      .filter((withdrawal) => withdrawal.status === "pending")
+      .map((withdrawal) => new Date(withdrawal.expiresAt).getTime())
+      .filter(Number.isFinite);
+    const nextExpiry = Math.min(...expiries);
+    if (!Number.isFinite(nextExpiry)) return;
+
+    const timeout = setTimeout(() => {
       const now = Date.now();
-      setWithdrawals((prev) =>
-        prev.map((w) =>
-          w.status === "pending" && new Date(w.expiresAt).getTime() <= now
-            ? { ...w, status: "failed", failureReason: FAILURE_REASON }
-            : w
-        )
-      );
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
+      setWithdrawals((prev) => {
+        let changed = false;
+        const next = prev.map((withdrawal) => {
+          if (withdrawal.status !== "pending" || new Date(withdrawal.expiresAt).getTime() > now) {
+            return withdrawal;
+          }
+          changed = true;
+          return { ...withdrawal, status: "failed" as const, failureReason: FAILURE_REASON };
+        });
+        return changed ? next : prev;
+      });
+    }, Math.max(0, nextExpiry - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [withdrawals]);
 
   const addWithdrawal = (w: Omit<WithdrawalTx, "id" | "date" | "expiresAt" | "status">) => {
     const now = new Date();
@@ -93,7 +102,7 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
         ...w,
         id: `wd-${Date.now()}`,
         date: now.toISOString(),
-        expiresAt: new Date(now.getTime() + REVIEW_PERIOD_MS).toISOString(),
+        expiresAt: new Date(now.getTime() + WITHDRAWAL_REVIEW_DURATION_MS).toISOString(),
         status: "pending",
       },
       ...prev,
