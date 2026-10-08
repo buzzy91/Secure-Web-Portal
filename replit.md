@@ -4,14 +4,15 @@ A React dashboard for viewing cryptocurrency markets, portfolio activity, transa
 
 ## Run & Operate
 
-- Start or restart the managed `artifacts/crypto-dashboard: web` workflow to run the app.
-- Open the root (`/`) Replit preview to access the sign-in page.
+- Start or restart the managed `artifacts/crypto-dashboard: web` and `artifacts/crypto-dashboard: API Server` workflows to run the app.
+- The root (`/`) is a public welcome page. `/sign-in` and `/sign-up` use Clerk; authenticated users enter `/portfolio`.
 - `pnpm --filter @workspace/crypto-dashboard run typecheck` — typecheck the dashboard.
 - `pnpm --filter @workspace/crypto-dashboard run test:flows` — run the existing UI flow tests.
 - `pnpm install --filter @workspace/crypto-dashboard... --frozen-lockfile` — install the dashboard and its required workspace dependencies.
-- The workflow supplies `PORT` and `BASE_PATH`; no user-provided environment variables are currently required.
-- The dashboard currently runs without the API server or mockup sandbox. Market data is fetched directly from CoinGecko's public API and may be subject to availability and rate limits.
-- The imported login is a hardcoded client-side check, not secure server-side authentication. Do not use it to protect real accounts or financial data; replace it before public use.
+- `pnpm install --filter @workspace/api-server... --frozen-lockfile` — install the API server and its shared libraries.
+- Workflows supply `PORT` and `BASE_PATH`. Replit-managed Clerk provisions its keys automatically; do not copy their values into source.
+- The API service owns `/api`, including Clerk's production proxy at `/api/__clerk`. The mockup sandbox is not needed to run the app.
+- Market data is fetched directly from CoinGecko's public API and may be subject to availability and rate limits. The existing portfolio/trading interface is not a real trading or custody service.
 
 ## Stack
 
@@ -25,12 +26,14 @@ A React dashboard for viewing cryptocurrency markets, portfolio activity, transa
 - `artifacts/crypto-dashboard/` — the dashboard web app.
 - `artifacts/crypto-dashboard/src/pages/` — route-level screens.
 - `artifacts/crypto-dashboard/src/components/` — shared UI.
-- `artifacts/crypto-dashboard/src/context/` — local authentication and transaction state.
+- `artifacts/crypto-dashboard/src/context/` — Clerk session adapter and local transaction state.
 - `artifacts/crypto-dashboard/src/services/` — external market-data access.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Preserve the existing Recover.com UI brand even though the imported artifact is titled Crypto.com Dashboard.
+- Browser-stored activity is isolated by Clerk user ID. Legacy unscoped records are left untouched and unassigned; never attach them to the first newly created account without confirming ownership.
+- Authenticated sessions redirect the welcome route to `/portfolio`; sign-out returns to the public welcome page.
 
 ## Product
 
@@ -42,7 +45,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Install API workspace dependencies with the trailing `...` filter so shared libraries are installed too. Build shared declarations with `pnpm run typecheck:libs` before checking the API server.
+- Keep the Clerk host-key/proxy wiring and optional wildcard sign-in/sign-up routes intact; callbacks require the full browser path.
+- Development Clerk warnings are expected. Do not change test keys or force the production proxy in development.
 
 ## Pointers
 

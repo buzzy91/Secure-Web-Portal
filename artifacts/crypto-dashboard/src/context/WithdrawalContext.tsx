@@ -54,10 +54,11 @@ function migrateWithdrawals(value: unknown): WithdrawalTx[] {
   });
 }
 
-export function WithdrawalProvider({ children }: { children: ReactNode }) {
+export function WithdrawalProvider({ children, storageScope }: { children: ReactNode; storageScope: string }) {
+  const storageKey = `${STORAGE_KEY}:${storageScope}`;
   const [withdrawals, setWithdrawals] = useState<WithdrawalTx[]>(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      const stored = JSON.parse(localStorage.getItem(storageKey) || "null");
       return migrateWithdrawals(stored);
     } catch {
       return PRESEEDED;
@@ -65,8 +66,8 @@ export function WithdrawalProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(withdrawals));
-  }, [withdrawals]);
+    localStorage.setItem(storageKey, JSON.stringify(withdrawals));
+  }, [withdrawals, storageKey]);
 
   useEffect(() => {
     const interval = setInterval(() => {

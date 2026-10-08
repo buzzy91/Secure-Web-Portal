@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { getMarkets } from "@/services/coingecko";
+import { toast } from "sonner";
 
 export default function TopBar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -21,7 +22,14 @@ export default function TopBar() {
   const pct = btc?.price_change_percentage_24h ?? 2.43;
   const isUp = pct >= 0;
 
-  const handleLogout = () => { logout(); navigate("/"); setMenuOpen(false); };
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    try {
+      await logout();
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
+    }
+  };
 
   return (
     <>
@@ -36,7 +44,7 @@ export default function TopBar() {
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${isUp ? "bg-green-900/40 text-green-400" : "bg-red-900/40 text-red-400"}`}>LIVE</span>
           </div>
         </div>
-        <button onClick={() => setMenuOpen(true)} className="text-white p-1"><Menu className="w-5 h-5" /></button>
+        <button aria-label="Open menu" onClick={() => setMenuOpen(true)} className="text-white p-1"><Menu className="w-5 h-5" /></button>
       </div>
 
       {menuOpen && (

@@ -38,21 +38,23 @@ const TransactionContext = createContext<TransactionContextType | null>(null);
 const STORAGE_KEY = "crypto_transactions_v3";
 const WATCHLIST_KEY = "crypto_watchlist";
 
-export function TransactionProvider({ children }: { children: ReactNode }) {
+export function TransactionProvider({ children, storageScope }: { children: ReactNode; storageScope: string }) {
+  const storageKey = `${STORAGE_KEY}:${storageScope}`;
+  const watchlistKey = `${WATCHLIST_KEY}:${storageScope}`;
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch { return []; }
   });
   const [watchlist, setWatchlist] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '["bitcoin","ethereum","solana"]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(watchlistKey) || '["bitcoin","ethereum","solana"]'); } catch { return []; }
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-  }, [transactions]);
+    localStorage.setItem(storageKey, JSON.stringify(transactions));
+  }, [transactions, storageKey]);
 
   useEffect(() => {
-    localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist));
-  }, [watchlist]);
+    localStorage.setItem(watchlistKey, JSON.stringify(watchlist));
+  }, [watchlist, watchlistKey]);
 
   const holdings: Holding[] = Object.values(
     transactions.reduce<Record<string, Holding>>((acc, tx) => {

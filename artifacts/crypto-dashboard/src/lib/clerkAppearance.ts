@@ -1,0 +1,52 @@
+import { dark } from "@clerk/themes";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+export const clerkAppearance = {
+  theme: dark,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#2563eb",
+    colorForeground: "#f0f6fc",
+    colorMutedForeground: "#a5b1c2",
+    colorDanger: "#ff7b72",
+    colorBackground: "#161b22",
+    colorInput: "#0d1117",
+    colorInputForeground: "#f0f6fc",
+    colorNeutral: "#c9d1d9",
+    fontFamily: "'Inter', sans-serif",
+    borderRadius: "0.625rem",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "!bg-[#161b22] !border !border-[#30363d] rounded-2xl w-[440px] max-w-full overflow-hidden",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    headerTitle: "!text-[#f0f6fc] font-semibold",
+    headerSubtitle: "!text-[#a5b1c2]",
+    socialButtonsBlockButtonText: "!text-[#f0f6fc]",
+    formFieldLabel: "!text-[#d0d9e4]",
+    footerActionLink: "!text-[#60a5fa] font-medium inline-flex min-h-11 items-center",
+    footerActionText: "!text-[#a5b1c2]",
+    dividerText: "!text-[#a5b1c2]",
+    identityPreviewEditButton: "!text-[#60a5fa]",
+    formFieldSuccessText: "!text-[#56d364]",
+    alertText: "!text-[#ffa198]",
+    logoBox: "justify-center h-12",
+    logoImage: "h-12 w-12",
+    socialButtonsBlockButton: "!bg-[#0d1117] !border !border-[#30363d] !min-h-11",
+    formButtonPrimary: "!bg-[#2563eb] !text-white font-semibold !min-h-11",
+    formFieldInput: "!bg-[#0d1117] !border !border-[#30363d] !text-[#f0f6fc] !min-h-11",
+    footerAction: "!bg-transparent",
+    dividerLine: "!bg-[#30363d]",
+    alert: "!bg-[#3b1219] !border !border-[#8e2a35]",
+    otpCodeFieldInput: "!bg-[#0d1117] !border !border-[#30363d] !text-[#f0f6fc] !min-h-11",
+    formFieldRow: "",
+    main: "",
+  },
+};

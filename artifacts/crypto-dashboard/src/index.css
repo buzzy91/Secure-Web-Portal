@@ -1,5 +1,7 @@
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./auth.css";
 
 @custom-variant dark (&:is(.dark *));
 

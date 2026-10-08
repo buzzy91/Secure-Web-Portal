@@ -14,13 +14,14 @@ interface PendingDepositState {
 
 const PendingDepositContext = createContext<PendingDepositState | null>(null);
 
-export function PendingDepositProvider({ children }: { children: ReactNode }) {
+export function PendingDepositProvider({ children, storageScope }: { children: ReactNode; storageScope: string }) {
+  const startedAtKey = `${STARTED_AT_KEY}:${storageScope}`;
   const [startedAt] = useState(() => {
     try {
-      const stored = Number(localStorage.getItem(STARTED_AT_KEY));
+      const stored = Number(localStorage.getItem(startedAtKey));
       if (Number.isFinite(stored) && stored > 0) return stored;
       const now = Date.now();
-      localStorage.setItem(STARTED_AT_KEY, String(now));
+      localStorage.setItem(startedAtKey, String(now));
       return now;
     } catch {
       return Date.now();

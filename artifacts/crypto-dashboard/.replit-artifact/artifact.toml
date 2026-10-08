@@ -29,3 +29,19 @@ to = "/index.html"
 [services.env]
 PORT = "20512"
 BASE_PATH = "/"
+
+
+[[services]]
+name = "API Server"
+paths = ["/api"]
+localPort = 8080
+
+[services.development]
+run = "pnpm --filter @workspace/api-server run dev"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
+run = ["env", "NODE_ENV=production", "pnpm", "--filter", "@workspace/api-server", "run", "start"]
+
+[services.env]
+PORT = "8080"

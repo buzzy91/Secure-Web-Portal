@@ -1,7 +1,33 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import App from "@/App";
+
+const authState = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: false,
+  userId: null as string | null,
+}));
+const clerkSpies = vi.hoisted(() => ({
+  signOut: vi.fn().mockResolvedValue(undefined),
+  addListener: vi.fn(() => () => {}),
+}));
+
+vi.mock("@clerk/react", () => ({
+  ClerkProvider: ({ children }: { children: ReactNode }) => children,
+  useAuth: () => authState,
+  useClerk: () => clerkSpies,
+  SignIn: ({ path, forceRedirectUrl }: { path: string; forceRedirectUrl: string }) => (
+    <div data-testid="clerk-sign-in" data-path={path} data-redirect={forceRedirectUrl} />
+  ),
+  SignUp: ({ path, forceRedirectUrl }: { path: string; forceRedirectUrl: string }) => (
+    <div data-testid="clerk-sign-up" data-path={path} data-redirect={forceRedirectUrl} />
+  ),
+}));
+vi.mock("@clerk/react/internal", () => ({
+  publishableKeyFromHost: () => "unit-test-publishable-key",
+}));
 
 vi.mock("@/services/coingecko", () => ({
   getMarkets: vi.fn().mockResolvedValue([
@@ -40,73 +66,121 @@ vi.mock("@/components/PerformanceChart", () => ({
   default: () => <div data-testid="performance-chart" />,
 }));
 
-const VALID_EMAIL = "wscottroan78@gmail.com";
-const VALID_PASSWORD = "williSt9$$";
-
 function renderApp(path = "/") {
   window.history.pushState({}, "", path);
   return render(<App />);
-}
-
-async function submitLogin(
-  user: ReturnType<typeof userEvent.setup>,
-  email: string,
-  password: string,
-) {
-  await user.type(screen.getByPlaceholderText("Enter your email"), email);
-  await user.type(screen.getByPlaceholderText("Enter your password"), password);
-  await user.click(screen.getByRole("button", { name: "Sign In" }));
 }
 
 describe("authentication and navigation flows", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/");
     window.localStorage.clear();
+    authState.isLoaded = true;
+    authState.isSignedIn = false;
+    authState.userId = null;
+    clerkSpies.signOut.mockClear();
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("shows an error and stays on sign-in when credentials are invalid", async () => {
+  it("keeps the welcome page public and links Get started to Clerk sign-up", async () => {
     const user = userEvent.setup();
     renderApp();
-
-    await submitLogin(user, "wrong@example.com", "incorrect");
-
-    expect(
-      await screen.findByText("Invalid email or password. Please try again."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign In" })).toBeEnabled();
+    expect(screen.getByText("Your crypto,")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/");
     expect(screen.queryByText("William's Portfolio")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Get started" }));
+    expect(screen.getByTestId("clerk-sign-up")).toHaveAttribute("data-path", "/sign-up");
+    expect(screen.getByTestId("clerk-sign-up")).toHaveAttribute("data-redirect", "/portfolio");
   });
 
-  it("takes a user with valid credentials to the protected portfolio", async () => {
-    const user = userEvent.setup();
+  it("takes a restored Clerk session directly to the portfolio", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
     renderApp();
-
-    await submitLogin(user, VALID_EMAIL, VALID_PASSWORD);
-
     expect(await screen.findByText("William's Portfolio")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/portfolio");
+    expect(localStorage.getItem("crypto_transactions_v3:user_test_one")).toBe("[]");
+    expect(localStorage.getItem("crypto_transactions_v3")).toBeNull();
   });
 
-  it("redirects unauthenticated visitors from protected routes to sign-in", async () => {
+  it("redirects unauthenticated visitors from protected routes to the public welcome page", async () => {
     renderApp("/markets");
 
     await waitFor(() => {
       expect(window.location.pathname).toBe("/");
     });
     expect(
-      screen.getByText("Sign in to access the dashboard"),
+      screen.getByText("Your crypto,"),
     ).toBeInTheDocument();
+  });
+
+  it.each(["/sign-in", "/sign-in/sso-callback", "/sign-in/factor-one"])(
+    "handles Clerk sign-in and callback route %s",
+    (path) => {
+      renderApp(path);
+      expect(screen.getByTestId("clerk-sign-in")).toHaveAttribute("data-path", "/sign-in");
+      expect(screen.getByTestId("clerk-sign-in")).toHaveAttribute("data-redirect", "/portfolio");
+    },
+  );
+
+  it.each(["/sign-up", "/sign-up/sso-callback", "/sign-up/verify-email-address"])(
+    "handles Clerk sign-up and callback route %s",
+    (path) => {
+      renderApp(path);
+      expect(screen.getByTestId("clerk-sign-up")).toBeInTheDocument();
+    },
+  );
+
+  it("waits for session loading before redirecting a protected page", async () => {
+    authState.isLoaded = false;
+    const view = renderApp("/portfolio");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your session");
+    expect(window.location.pathname).toBe("/portfolio");
+    authState.isLoaded = true;
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    view.rerender(<App />);
+    expect(await screen.findByText("William's Portfolio")).toBeInTheDocument();
+  });
+
+  it("uses Clerk to sign out and returns signed-out users to the welcome page", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    const user = userEvent.setup();
+    const view = renderApp("/portfolio");
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    expect(clerkSpies.signOut).toHaveBeenCalledWith({ redirectUrl: "/" });
+    authState.isSignedIn = false;
+    authState.userId = null;
+    view.rerender(<App />);
+    expect(await screen.findByText("Your crypto,")).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+  });
+
+  it("does not overwrite legacy browser data or share storage between accounts", async () => {
+    localStorage.setItem("crypto_transactions_v3", "legacy-records");
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    const view = renderApp("/portfolio");
+    await screen.findByText("William's Portfolio");
+    authState.userId = "user_test_two";
+    view.rerender(<App />);
+    await screen.findByText("William's Portfolio");
+    expect(localStorage.getItem("crypto_transactions_v3:user_test_one")).toBe("[]");
+    expect(localStorage.getItem("crypto_transactions_v3:user_test_two")).toBe("[]");
+    expect(localStorage.getItem("crypto_transactions_v3")).toBe("legacy-records");
   });
 
   it("renders every primary bottom-nav route without crashing", async () => {
     const user = userEvent.setup();
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
     renderApp();
-    await submitLogin(user, VALID_EMAIL, VALID_PASSWORD);
     await screen.findByText("William's Portfolio");
 
     const routes = [

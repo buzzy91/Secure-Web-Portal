@@ -1,1 +1,2 @@
 - [Vitest browser environment](vitest-browser-environment.md) — use the workspace-compatible jsdom line for React flow tests.
+- [Transitive lockfile security](transitive-lockfile-security.md) — inspect locked versions when a depth-based update leaves a firewall-blocked transitive release unchanged.
