@@ -1,9 +1,9 @@
 import { Link } from "wouter";
 
 const features = [
-  ["01", "Portfolio overview", "Balances, allocation and performance across your holdings."],
-  ["02", "Market insights", "Prices and movers for the assets you follow."],
-  ["03", "Account activity", "A running record of deposits, withdrawals and transactions."],
+  ["01", "Review recovery details", "See the recovery-assistance steps and information in your account."],
+  ["02", "Check proposed fees", "Review any charge and payment destination carefully before acting."],
+  ["03", "Protect wallet access", "Never share a seed phrase, private key, password or sign-in code."],
 ];
 
 function Mark() {
@@ -28,21 +28,21 @@ export default function Welcome() {
       </header>
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
         <section>
-          <span className="inline-block text-xs text-[#a5b1c2] border border-white/15 rounded-full px-3 py-1 mb-6">Crypto portfolio dashboard</span>
+          <span className="inline-block text-xs text-[#a5b1c2] border border-white/15 rounded-full px-3 py-1 mb-6">Crypto recovery information</span>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]">
-            <span className="block text-white">Your crypto,</span>
-            <span className="block bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent">all in one place.</span>
+            <span className="block text-white">Crypto recovery</span>
+            <span className="block bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent">starts with care.</span>
           </h1>
-          <p className="mt-6 text-[#a5b1c2] text-base sm:text-lg max-w-lg">Review your holdings, follow the markets and keep track of account activity from a single, focused dashboard.</p>
+          <p className="mt-6 text-[#a5b1c2] text-base sm:text-lg max-w-lg">Review the recovery-assistance information in your account, understand any proposed fees, and check wallet-safety precautions before taking action.</p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <Link href="/sign-up" className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl px-6 py-3.5 text-center">Get started</Link>
-            <Link href="/sign-in" className="border border-white/20 hover:bg-white/5 text-[#e6edf3] rounded-xl px-6 py-3.5 text-center">Sign in to your account</Link>
+            <Link href="/sign-in" className="border border-white/20 hover:bg-white/5 text-[#e6edf3] rounded-xl px-6 py-3.5 text-center">Sign in to review details</Link>
           </div>
-          <p className="mt-5 text-xs text-[#8b98a9] max-w-md">This interface does not execute real trades or custody funds. It is for reviewing information only.</p>
+          <p className="mt-5 text-xs text-[#8b98a9] max-w-md">Recovery is never guaranteed. Verify any provider and payment request independently before sending funds.</p>
         </section>
         <aside className="bg-[#161b22] border border-[#30363d] rounded-2xl p-6 sm:p-8">
-          <p className="text-xs uppercase tracking-widest text-cyan-400">Overview</p>
-          <h2 className="text-xl font-semibold mt-2 mb-6">Everything you check, in one view</h2>
+          <p className="text-xs uppercase tracking-widest text-cyan-400">Before you proceed</p>
+          <h2 className="text-xl font-semibold mt-2 mb-6">Understand the request. Protect your wallet.</h2>
           <ul className="space-y-5">
             {features.map(([n, t, d]) => (
               <li key={n} className="flex gap-4">
@@ -52,7 +52,7 @@ export default function Welcome() {
             ))}
           </ul>
           <hr className="my-6 border-white/10" />
-          <p className="text-xs text-[#8b98a9]">Sign-in is handled by a secure authentication provider. We never ask for your wallet keys or seed phrase.</p>
+          <p className="text-xs text-[#8b98a9]">Never share a seed phrase, private key, password, or one-time code—even with someone claiming they can recover funds.</p>
         </aside>
       </main>
     </div>

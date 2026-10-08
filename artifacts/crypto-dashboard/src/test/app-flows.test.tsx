@@ -88,7 +88,7 @@ describe("authentication and navigation flows", () => {
   it("keeps the welcome page public and links Get started to Clerk sign-up", async () => {
     const user = userEvent.setup();
     renderApp();
-    expect(screen.getByText("Your crypto,")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Crypto recovery\s*starts with care\./);
     expect(window.location.pathname).toBe("/");
     expect(screen.queryByText("William's Portfolio")).not.toBeInTheDocument();
 
@@ -113,9 +113,7 @@ describe("authentication and navigation flows", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/");
     });
-    expect(
-      screen.getByText("Your crypto,"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Crypto recovery\s*starts with care\./);
   });
 
   it.each(["/sign-in", "/sign-in/sso-callback", "/sign-in/factor-one"])(
@@ -158,7 +156,7 @@ describe("authentication and navigation flows", () => {
     authState.isSignedIn = false;
     authState.userId = null;
     view.rerender(<App />);
-    expect(await screen.findByText("Your crypto,")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/Crypto recovery\s*starts with care\./);
     await waitFor(() => expect(window.location.pathname).toBe("/"));
   });
 
