@@ -7,6 +7,7 @@ import { Route, Router as WouterRouter } from "wouter";
 import App from "@/App";
 import CoinDetailPage from "@/pages/CoinDetail";
 import { DEMO_DEPOSIT_DURATION_MS } from "@/context/PendingDepositContext";
+import { WITHDRAWAL_REVIEW_DURATION_MS } from "@/context/WithdrawalContext";
 import { TransactionProvider } from "@/context/TransactionContext";
 import { getCoinDetail } from "@/services/coingecko";
 
@@ -338,10 +339,10 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("Sim only")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
-    expect(screen.getByDisplayValue("Francisca")).toBeInTheDocument();
     expect(screen.getByText("USD Coin (USDC)")).toBeInTheDocument();
     await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "20001");
     await user.type(screen.getByPlaceholderText("Enter destination BTC wallet address"), "demo-wallet-address");
+    await user.type(screen.getByPlaceholderText("Full name of wallet owner"), "Test User");
     expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
     expect(screen.getByText("Amount exceeds the available balance.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "MAX" }));
@@ -353,5 +354,43 @@ describe("authentication and navigation flows", () => {
       expect(withdrawals[0].status).toBe("pending");
       expect(withdrawals[0].amount).toBe(20_000);
     });
+  });
+
+  it("validates bank details and creates a five-hour pending request without saving bank data", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "bank_withdrawal_test";
+    localStorage.setItem(
+      "crypto_pending_deposit_started_at:bank_withdrawal_test",
+      String(Date.now() - DEMO_DEPOSIT_DURATION_MS - 1_000),
+    );
+    const user = userEvent.setup();
+    renderApp("/portfolio");
+
+    await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
+    await user.click(screen.getByRole("button", { name: /^Bank account/ }));
+    await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "250");
+    await user.type(screen.getByRole("textbox", { name: "Bank name" }), "Example Bank");
+    await user.type(screen.getByRole("textbox", { name: "Account holder name" }), "Test User");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Account type" }), "checking");
+    await user.type(screen.getByRole("textbox", { name: "Routing number" }), "021000022");
+    await user.type(screen.getByRole("textbox", { name: "Account number" }), "123456789");
+    expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
+
+    await user.clear(screen.getByRole("textbox", { name: "Routing number" }));
+    await user.type(screen.getByRole("textbox", { name: "Routing number" }), "021000021");
+    expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Confirm Withdrawal" }));
+
+    expect(await screen.findByText("PENDING.")).toBeInTheDocument();
+    const stored = localStorage.getItem("crypto_withdrawals_v4:bank_withdrawal_test") || "";
+    const [withdrawal] = JSON.parse(stored);
+    expect(withdrawal.status).toBe("pending");
+    expect(withdrawal.amount).toBe(250);
+    expect(withdrawal.method).toBe("Bank account");
+    expect(new Date(withdrawal.expiresAt).getTime() - new Date(withdrawal.date).getTime()).toBe(WITHDRAWAL_REVIEW_DURATION_MS);
+    expect(stored).not.toContain("Example Bank");
+    expect(stored).not.toContain("Test User");
+    expect(stored).not.toContain("021000021");
+    expect(stored).not.toContain("123456789");
   });
 });

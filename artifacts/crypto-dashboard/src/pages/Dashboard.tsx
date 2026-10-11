@@ -341,7 +341,7 @@ export default function DashboardPage() {
                   )}
                   {isPending && (
                     <div className="mt-3 bg-amber-950/20 border border-amber-800/30 rounded-xl p-3">
-                      <p className="text-amber-400 text-xs font-medium">⏳ Bitcoin withdrawal confirming — up to 5 hours</p>
+                      <p className="text-amber-400 text-xs font-medium">⏳ Withdrawal request pending — up to 5 hours</p>
                     </div>
                   )}
                 </div>

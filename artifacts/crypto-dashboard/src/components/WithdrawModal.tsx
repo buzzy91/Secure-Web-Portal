@@ -11,6 +11,20 @@ type Step = "method" | "details" | "pending" | "failed";
 
 const METHODS = [
   {
+    id: "bank",
+    name: "Bank account",
+    popular: true,
+    sub: "Simulated bank transfer",
+    fee: "No fee",
+    time: "5 hours",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6" aria-hidden="true">
+        <path d="m3 9 9-5 9 5M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M2 22h20" stroke="#6ea4ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    iconBg: "bg-blue-500/10 border border-blue-500/30",
+  },
+  {
     id: "btc",
     name: "Bitcoin (BTC)",
     popular: false,
@@ -32,6 +46,16 @@ const ASSETS = [
 ];
 const REVIEW_PERIOD_SECONDS = WITHDRAWAL_REVIEW_DURATION_MS / 1000;
 
+function isValidRoutingNumber(value: string) {
+  if (!/^\d{9}$/.test(value)) return false;
+  const digits = value.split("").map(Number);
+  const checksum =
+    3 * (digits[0] + digits[3] + digits[6]) +
+    7 * (digits[1] + digits[4] + digits[7]) +
+    digits[2] + digits[5] + digits[8];
+  return checksum % 10 === 0;
+}
+
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -46,7 +70,11 @@ export default function WithdrawModal({ onClose }: Props) {
   const [amount, setAmount] = useState("");
   const [asset, setAsset] = useState("usdc");
   const [btcAddress, setBtcAddress] = useState("");
-  const [holderName, setHolderName] = useState("Francisca");
+  const [holderName, setHolderName] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountType, setAccountType] = useState("");
+  const [routingNumber, setRoutingNumber] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
 
   const [pendingAmount, setPendingAmount] = useState("");
   const [pendingMethod, setPendingMethod] = useState("");
@@ -74,7 +102,14 @@ export default function WithdrawModal({ onClose }: Props) {
 
   const requestedAmount = Number(amount);
   const validAmount = amount !== "" && Number.isFinite(requestedAmount) && requestedAmount > 0 && requestedAmount <= availableBalance;
-  const canSubmit = depositCompleted && validAmount && Boolean(btcAddress.trim());
+  const validDestination = selectedMethod?.id === "bank"
+    ? bankName.trim().length >= 2 &&
+      holderName.trim().length >= 2 &&
+      Boolean(accountType) &&
+      isValidRoutingNumber(routingNumber) &&
+      /^\d{4,17}$/.test(bankAccountNumber)
+    : Boolean(btcAddress.trim() && holderName.trim());
+  const canSubmit = depositCompleted && validAmount && validDestination;
 
   function handleConfirm() {
     if (!canSubmit) return;
@@ -86,7 +121,8 @@ export default function WithdrawModal({ onClose }: Props) {
       amount: parseFloat(amount),
       method: selectedMethod?.name ?? "",
       asset,
-      accountHolder: holderName,
+      // Bank data stays in transient component state; never include it in saved transaction history.
+      accountHolder: selectedMethod?.id === "bank" ? "Bank account" : holderName.trim(),
     });
     setStep("pending");
   }
@@ -231,7 +267,44 @@ export default function WithdrawModal({ onClose }: Props) {
               </p>
             </div>
 
-            {selectedMethod.id === "btc" && (
+            {selectedMethod.id === "bank" ? (
+              <>
+                <div className="mb-4">
+                  <label htmlFor="withdraw-bank-name" className="block text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Bank name</label>
+                  <input id="withdraw-bank-name" aria-label="Bank name" value={bankName} onChange={(e) => setBankName(e.target.value)} autoComplete="off" placeholder="Enter bank name"
+                    className="w-full bg-[#0d1117] border border-[#1e2530] rounded-xl px-4 py-3 text-white text-sm outline-none placeholder-gray-600 focus:border-blue-600/50" />
+                </div>
+                <div className="mb-4">
+                  <label htmlFor="withdraw-account-holder" className="block text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Account holder name</label>
+                  <input id="withdraw-account-holder" aria-label="Account holder name" value={holderName} onChange={(e) => setHolderName(e.target.value)} autoComplete="off" placeholder="Full name on account"
+                    className="w-full bg-[#0d1117] border border-[#1e2530] rounded-xl px-4 py-3 text-white text-sm outline-none placeholder-gray-600 focus:border-blue-600/50" />
+                </div>
+                <div className="mb-4">
+                  <label htmlFor="withdraw-account-type" className="block text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Account type</label>
+                  <select id="withdraw-account-type" aria-label="Account type" value={accountType} onChange={(e) => setAccountType(e.target.value)}
+                    className="w-full bg-[#0d1117] border border-[#1e2530] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-blue-600/50">
+                    <option value="">Choose account type</option>
+                    <option value="checking">Checking</option>
+                    <option value="savings">Savings</option>
+                  </select>
+                </div>
+                <div className="mb-4">
+                  <label htmlFor="withdraw-routing-number" className="block text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Routing number</label>
+                  <input id="withdraw-routing-number" aria-label="Routing number" type="text" inputMode="numeric" autoComplete="off" maxLength={9} value={routingNumber}
+                    onChange={(e) => setRoutingNumber(e.target.value.replace(/\D/g, ""))} placeholder="9 digits"
+                    className="w-full bg-[#0d1117] border border-[#1e2530] rounded-xl px-4 py-3 text-white text-sm outline-none placeholder-gray-600 focus:border-blue-600/50 font-mono" />
+                  {routingNumber.length === 9 && !isValidRoutingNumber(routingNumber) && (
+                    <p className="text-red-400 text-xs mt-1.5">Enter a valid 9-digit routing number.</p>
+                  )}
+                </div>
+                <div className="mb-4">
+                  <label htmlFor="withdraw-account-number" className="block text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Account number</label>
+                  <input id="withdraw-account-number" aria-label="Account number" type="text" inputMode="numeric" autoComplete="off" maxLength={17} value={bankAccountNumber}
+                    onChange={(e) => setBankAccountNumber(e.target.value.replace(/\D/g, ""))} placeholder="4–17 digits"
+                    className="w-full bg-[#0d1117] border border-[#1e2530] rounded-xl px-4 py-3 text-white text-sm outline-none placeholder-gray-600 focus:border-blue-600/50 font-mono" />
+                </div>
+              </>
+            ) : (
               <>
                 <div className="mb-4">
                   <p className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-2">Bitcoin Wallet Address</p>
@@ -249,7 +322,7 @@ export default function WithdrawModal({ onClose }: Props) {
             <div className="bg-amber-900/20 border border-amber-800/40 rounded-xl p-3.5 flex items-start gap-2.5 mb-5">
               <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
               <p className="text-gray-300 text-xs leading-relaxed">
-                Sim only · 5-hour review period.
+                Sim only. Use placeholder details; this form does not send money or verify a bank account. Bank details are not saved. A submitted request stays pending for five hours.
               </p>
             </div>
 
@@ -320,7 +393,7 @@ export default function WithdrawModal({ onClose }: Props) {
               </div>
             </div>
             <p className="text-gray-600 text-xs text-center mt-5 leading-relaxed">
-              You'll be notified once reviewed. Do not close this account during review.
+              This simulated withdrawal request remains pending for five hours.
             </p>
           </div>
         )}
