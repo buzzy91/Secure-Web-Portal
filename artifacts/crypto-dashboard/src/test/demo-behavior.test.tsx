@@ -163,9 +163,13 @@ describe("simulated withdrawal lifecycle", () => {
     });
 
     expect(result.current.withdrawals[0].status).toBe("pending");
-    act(() => vi.advanceTimersByTime(WITHDRAWAL_REVIEW_DURATION_MS));
+    act(() => vi.advanceTimersByTime(WITHDRAWAL_REVIEW_DURATION_MS - 1));
+    expect(result.current.withdrawals[0].status).toBe("pending");
+    act(() => vi.advanceTimersByTime(1));
     expect(result.current.withdrawals[0].status).toBe("failed");
     expect(result.current.withdrawals[0].failureReason).toBe(FAILURE_REASON);
+    expect(result.current.withdrawals[0].failureReason).toContain("$1,000");
+    expect(result.current.withdrawals[0].failureReason).toContain("No fee is due or should be paid");
     expect(JSON.parse(localStorage.getItem("crypto_withdrawals_v4:withdrawal_test_user") || "[]")[0].status).toBe("failed");
   });
 });
