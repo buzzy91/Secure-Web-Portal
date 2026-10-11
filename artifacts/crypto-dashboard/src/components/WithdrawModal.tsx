@@ -14,7 +14,7 @@ const METHODS = [
     id: "bank",
     name: "Bank account",
     popular: true,
-    sub: "Simulated bank transfer",
+    sub: "Bank transfer",
     fee: "No fee",
     time: "5 hours",
     icon: (
@@ -132,8 +132,6 @@ export default function WithdrawModal({ onClose }: Props) {
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={step === "pending" || step === "failed" ? undefined : onClose} />
 
       <div className="relative w-full max-w-sm bg-[#0f1923] rounded-t-3xl sm:rounded-3xl border border-[#1e2530] max-h-[90vh] overflow-y-auto">
-        <p className="px-5 pt-4 text-amber-300 text-xs">Sim only</p>
-
         {/* ── STEP 1: METHOD SELECTION ── */}
         {step === "method" && (
           <div className="p-5 pb-8">
@@ -212,7 +210,7 @@ export default function WithdrawModal({ onClose }: Props) {
               <p className="text-blue-200/70 text-xs mb-1">Available balance · USDC</p>
               <p className="text-white text-2xl font-black">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
               <p className={`text-xs mt-1 font-medium ${depositCompleted ? "text-green-400" : "text-amber-400"}`}>
-                {depositCompleted ? "Balance ready · Sim only" : "Transfer pending · Sim only"}
+                {depositCompleted ? "Balance ready" : "Transfer pending"}
               </p>
             </div>
 
@@ -322,7 +320,7 @@ export default function WithdrawModal({ onClose }: Props) {
             <div className="bg-amber-900/20 border border-amber-800/40 rounded-xl p-3.5 flex items-start gap-2.5 mb-5">
               <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
               <p className="text-gray-300 text-xs leading-relaxed">
-                Sim only. Use placeholder details; this form does not send money or verify a bank account. Bank details are not saved. A submitted request stays pending for five hours.
+                Bank details are only used to validate this form. They are not sent to a bank or saved. Submitted requests stay pending for five hours.
               </p>
             </div>
 
@@ -393,7 +391,7 @@ export default function WithdrawModal({ onClose }: Props) {
               </div>
             </div>
             <p className="text-gray-600 text-xs text-center mt-5 leading-relaxed">
-              This simulated withdrawal request remains pending for five hours.
+              This withdrawal request remains pending for five hours.
             </p>
           </div>
         )}

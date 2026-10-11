@@ -336,7 +336,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
     expect(screen.getByRole("heading", { name: "Withdrawal request" })).toBeInTheDocument();
-    expect(screen.getByText("Sim only")).toBeInTheDocument();
+    expect(screen.queryByText("Sim only", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
     expect(screen.getByText("USD Coin (USDC)")).toBeInTheDocument();
@@ -368,6 +368,7 @@ describe("authentication and navigation flows", () => {
 
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
     await user.click(screen.getByRole("button", { name: /^Bank account/ }));
+    expect(screen.getByText(/Bank details are only used to validate this form/)).toBeInTheDocument();
     await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "250");
     await user.type(screen.getByRole("textbox", { name: "Bank name" }), "Example Bank");
     await user.type(screen.getByRole("textbox", { name: "Account holder name" }), "Test User");
