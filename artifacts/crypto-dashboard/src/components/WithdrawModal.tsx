@@ -61,9 +61,13 @@ function pad(n: number) {
 }
 
 export default function WithdrawModal({ onClose }: Props) {
-  const { addWithdrawal } = useWithdrawals();
+  const { addWithdrawal, withdrawals } = useWithdrawals();
   const { completed: depositCompleted, availableAmount } = usePendingDeposit();
-  const availableBalance = availableAmount;
+  const pendingWithdrawalTotal = withdrawals.reduce(
+    (total, withdrawal) => total + (withdrawal.status === "pending" ? withdrawal.amount : 0),
+    0,
+  );
+  const availableBalance = Math.max(0, availableAmount - pendingWithdrawalTotal);
 
   const [step, setStep] = useState<Step>("method");
   const [selectedMethod, setSelectedMethod] = useState<(typeof METHODS)[0] | null>(null);
@@ -79,21 +83,28 @@ export default function WithdrawModal({ onClose }: Props) {
   const [pendingAmount, setPendingAmount] = useState("");
   const [pendingMethod, setPendingMethod] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(REVIEW_PERIOD_SECONDS);
+  const [pendingExpiresAt, setPendingExpiresAt] = useState<number | null>(null);
 
   useEffect(() => {
-    if (step !== "pending") return;
-    const interval = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          clearInterval(interval);
-          setStep("failed");
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [step]);
+    if (step !== "pending" || pendingExpiresAt === null) return;
+    const refreshCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((pendingExpiresAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) setStep("failed");
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshCountdown();
+    };
+    refreshCountdown();
+    const interval = setInterval(refreshCountdown, 1000);
+    window.addEventListener("focus", refreshCountdown);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshCountdown);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [pendingExpiresAt, step]);
 
   const hh = pad(Math.floor(secondsLeft / 3600));
   const mm = pad(Math.floor((secondsLeft % 3600) / 60));
@@ -116,14 +127,15 @@ export default function WithdrawModal({ onClose }: Props) {
     const fmt = `$${parseFloat(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     setPendingAmount(fmt);
     setPendingMethod(selectedMethod?.name ?? "");
-    setSecondsLeft(REVIEW_PERIOD_SECONDS);
-    addWithdrawal({
+    const withdrawal = addWithdrawal({
       amount: parseFloat(amount),
       method: selectedMethod?.name ?? "",
       asset,
       // Bank data stays in transient component state; never include it in saved transaction history.
       accountHolder: selectedMethod?.id === "bank" ? "Bank account" : holderName.trim(),
     });
+    setPendingExpiresAt(new Date(withdrawal.expiresAt).getTime());
+    setSecondsLeft(REVIEW_PERIOD_SECONDS);
     setStep("pending");
   }
 
@@ -435,8 +447,8 @@ export default function WithdrawModal({ onClose }: Props) {
                 <span className="text-red-400 text-sm font-semibold">Failed</span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-gray-400 text-sm">Amount</span>
-                <span className="text-red-400 text-sm font-semibold">-{pendingAmount}</span>
+                <span className="text-gray-400 text-sm">Request amount</span>
+                <span className="text-gray-300 text-sm font-semibold">{pendingAmount}</span>
               </div>
             </div>
 

@@ -173,4 +173,52 @@ describe("simulated withdrawal lifecycle", () => {
     );
     expect(JSON.parse(localStorage.getItem("crypto_withdrawals_v4:withdrawal_test_user") || "[]")[0].status).toBe("failed");
   });
+
+  it("marks an expired request failed when the user returns to the tab", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <WithdrawalProvider storageScope="returning_user">{children}</WithdrawalProvider>
+    );
+    const { result } = renderHook(useWithdrawals, { wrapper });
+    act(() => {
+      result.current.addWithdrawal({
+        amount: 100,
+        method: "Bank account",
+        asset: "usdc",
+        accountHolder: "Bank account",
+      });
+    });
+
+    vi.setSystemTime(Date.now() + WITHDRAWAL_REVIEW_DURATION_MS);
+    act(() => window.dispatchEvent(new Event("focus")));
+
+    expect(result.current.withdrawals[0].status).toBe("failed");
+    expect(result.current.withdrawals[0].failureReason).toBe(FAILURE_REASON);
+  });
+
+  it("syncs withdrawal state from the same account in another tab", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <WithdrawalProvider storageScope="shared_tab_user">{children}</WithdrawalProvider>
+    );
+    const firstTab = renderHook(useWithdrawals, { wrapper });
+    const secondTab = renderHook(useWithdrawals, { wrapper });
+
+    act(() => {
+      firstTab.result.current.addWithdrawal({
+        amount: 250,
+        method: "Bank account",
+        asset: "usdc",
+        accountHolder: "Bank account",
+      });
+    });
+    const saved = localStorage.getItem("crypto_withdrawals_v4:shared_tab_user");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", {
+        key: "crypto_withdrawals_v4:shared_tab_user",
+        newValue: saved,
+      }));
+    });
+
+    expect(secondTab.result.current.withdrawals).toHaveLength(1);
+    expect(secondTab.result.current.withdrawals[0].amount).toBe(250);
+  });
 });

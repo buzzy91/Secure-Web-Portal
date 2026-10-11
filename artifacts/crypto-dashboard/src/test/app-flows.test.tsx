@@ -7,7 +7,7 @@ import { Route, Router as WouterRouter } from "wouter";
 import App from "@/App";
 import CoinDetailPage from "@/pages/CoinDetail";
 import { DEMO_DEPOSIT_DURATION_MS } from "@/context/PendingDepositContext";
-import { WITHDRAWAL_REVIEW_DURATION_MS } from "@/context/WithdrawalContext";
+import { FAILURE_REASON, WITHDRAWAL_REVIEW_DURATION_MS } from "@/context/WithdrawalContext";
 import { TransactionProvider } from "@/context/TransactionContext";
 import { getCoinDetail } from "@/services/coingecko";
 
@@ -311,7 +311,7 @@ describe("authentication and navigation flows", () => {
       String(Date.now() - DEMO_DEPOSIT_DURATION_MS + 1_000),
     );
 
-    renderApp("/portfolio");
+    const view = renderApp("/portfolio");
     const withdrawButton = screen.getByRole("button", { name: /^Withdraw$/ });
     expect(withdrawButton).toBeDisabled();
 
@@ -364,7 +364,7 @@ describe("authentication and navigation flows", () => {
       String(Date.now() - DEMO_DEPOSIT_DURATION_MS - 1_000),
     );
     const user = userEvent.setup();
-    renderApp("/portfolio");
+    const view = renderApp("/portfolio");
 
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
     await user.click(screen.getByRole("button", { name: /^Bank account/ }));
@@ -383,6 +383,7 @@ describe("authentication and navigation flows", () => {
     await user.click(screen.getByRole("button", { name: "Confirm Withdrawal" }));
 
     expect(await screen.findByText("PENDING.")).toBeInTheDocument();
+    expect(screen.getByText("$19,750.00")).toBeInTheDocument();
     const stored = localStorage.getItem("crypto_withdrawals_v4:bank_withdrawal_test") || "";
     const [withdrawal] = JSON.parse(stored);
     expect(withdrawal.status).toBe("pending");
@@ -393,5 +394,49 @@ describe("authentication and navigation flows", () => {
     expect(stored).not.toContain("Test User");
     expect(stored).not.toContain("021000021");
     expect(stored).not.toContain("123456789");
+
+    view.unmount();
+    renderApp("/portfolio");
+    await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
+    await user.click(screen.getByRole("button", { name: /^Bank account/ }));
+    await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "19751");
+    await user.type(screen.getByRole("textbox", { name: "Bank name" }), "Example Bank");
+    await user.type(screen.getByRole("textbox", { name: "Account holder name" }), "Test User");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Account type" }), "checking");
+    await user.type(screen.getByRole("textbox", { name: "Routing number" }), "021000021");
+    await user.type(screen.getByRole("textbox", { name: "Account number" }), "123456789");
+    expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
+  });
+
+  it("shows the failure reason after expiry and restores the amount to the available balance", () => {
+    authState.isSignedIn = true;
+    authState.userId = "expired_withdrawal_test";
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-08T12:00:00Z"));
+    const now = Date.now();
+    const submittedAt = now - WITHDRAWAL_REVIEW_DURATION_MS - 1;
+    localStorage.setItem(
+      "crypto_pending_deposit_started_at:expired_withdrawal_test",
+      String(now - DEMO_DEPOSIT_DURATION_MS - 1),
+    );
+    localStorage.setItem("crypto_withdrawals_v4:expired_withdrawal_test", JSON.stringify([{
+      id: "expired-withdrawal",
+      amount: 250,
+      method: "Bank account",
+      asset: "usdc",
+      accountHolder: "Bank account",
+      date: new Date(submittedAt).toISOString(),
+      expiresAt: new Date(submittedAt + WITHDRAWAL_REVIEW_DURATION_MS).toISOString(),
+      status: "pending",
+    }]));
+
+    renderApp("/portfolio");
+    fireEvent.click(screen.getByRole("button", { name: "Transactions" }));
+
+    expect(screen.getByText("$20,000.00")).toBeInTheDocument();
+    expect(screen.getByText("Reason for Failure")).toBeInTheDocument();
+    expect(screen.getByText(FAILURE_REASON)).toBeInTheDocument();
+    expect(screen.getByText("$250.00")).toBeInTheDocument();
+    expect(screen.queryByText("-$250.00")).not.toBeInTheDocument();
   });
 });

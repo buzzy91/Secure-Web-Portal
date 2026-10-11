@@ -18,7 +18,7 @@ export interface WithdrawalTx {
 
 interface WithdrawalContextType {
   withdrawals: WithdrawalTx[];
-  addWithdrawal: (w: Omit<WithdrawalTx, "id" | "date" | "expiresAt" | "status">) => void;
+  addWithdrawal: (w: Omit<WithdrawalTx, "id" | "date" | "expiresAt" | "status">) => WithdrawalTx;
   markFailed: (id: string) => void;
   clearAll: () => void;
 }
@@ -72,14 +72,20 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
   }, [withdrawals, storageKey]);
 
   useEffect(() => {
-    const expiries = withdrawals
-      .filter((withdrawal) => withdrawal.status === "pending")
-      .map((withdrawal) => new Date(withdrawal.expiresAt).getTime())
-      .filter(Number.isFinite);
-    const nextExpiry = Math.min(...expiries);
-    if (!Number.isFinite(nextExpiry)) return;
+    const syncFromStorage = (event: StorageEvent) => {
+      if (event.key !== storageKey) return;
+      try {
+        setWithdrawals(migrateWithdrawals(JSON.parse(event.newValue || "null")));
+      } catch {
+        setWithdrawals(PRESEEDED);
+      }
+    };
+    window.addEventListener("storage", syncFromStorage);
+    return () => window.removeEventListener("storage", syncFromStorage);
+  }, [storageKey]);
 
-    const timeout = setTimeout(() => {
+  useEffect(() => {
+    const expirePendingWithdrawals = () => {
       const now = Date.now();
       setWithdrawals((prev) => {
         let changed = false;
@@ -92,22 +98,39 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
         });
         return changed ? next : prev;
       });
-    }, Math.max(0, nextExpiry - Date.now()));
-    return () => clearTimeout(timeout);
+    };
+
+    const expiries = withdrawals
+      .filter((withdrawal) => withdrawal.status === "pending")
+      .map((withdrawal) => new Date(withdrawal.expiresAt).getTime())
+      .filter(Number.isFinite);
+    const nextExpiry = Math.min(...expiries);
+    if (!Number.isFinite(nextExpiry)) return;
+
+    const timeout = setTimeout(expirePendingWithdrawals, Math.max(0, nextExpiry - Date.now()));
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") expirePendingWithdrawals();
+    };
+    window.addEventListener("focus", expirePendingWithdrawals);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("focus", expirePendingWithdrawals);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [withdrawals]);
 
   const addWithdrawal = (w: Omit<WithdrawalTx, "id" | "date" | "expiresAt" | "status">) => {
     const now = new Date();
-    setWithdrawals((prev) => [
-      {
-        ...w,
-        id: `wd-${Date.now()}`,
-        date: now.toISOString(),
-        expiresAt: new Date(now.getTime() + WITHDRAWAL_REVIEW_DURATION_MS).toISOString(),
-        status: "pending",
-      },
-      ...prev,
-    ]);
+    const withdrawal: WithdrawalTx = {
+      ...w,
+      id: `wd-${Date.now()}`,
+      date: now.toISOString(),
+      expiresAt: new Date(now.getTime() + WITHDRAWAL_REVIEW_DURATION_MS).toISOString(),
+      status: "pending",
+    };
+    setWithdrawals((prev) => [withdrawal, ...prev]);
+    return withdrawal;
   };
 
   const markFailed = (id: string) => {

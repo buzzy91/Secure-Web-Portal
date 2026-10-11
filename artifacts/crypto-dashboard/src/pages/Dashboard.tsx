@@ -31,7 +31,11 @@ export default function DashboardPage() {
   const { transactions, holdings, totalInvested } = useTransactions();
   const { withdrawals, clearAll: clearWithdrawals } = useWithdrawals();
   const pendingDeposit = usePendingDeposit();
-  const availableBalance = pendingDeposit.availableAmount;
+  const pendingWithdrawalTotal = withdrawals.reduce(
+    (total, withdrawal) => total + (withdrawal.status === "pending" ? withdrawal.amount : 0),
+    0,
+  );
+  const availableBalance = Math.max(0, pendingDeposit.availableAmount - pendingWithdrawalTotal);
   const canWithdraw = pendingDeposit.completed && availableBalance > 0;
 
   const { data: markets, isLoading: marketsLoading, isError: marketsError } = useQuery({
@@ -276,8 +280,7 @@ export default function DashboardPage() {
             {withdrawals.some((withdrawal) => withdrawal.status === "failed") && (
               <div className="rounded-2xl border border-red-800/50 bg-red-950/30 p-4">
                 <p className="text-red-400 text-xs font-bold uppercase tracking-wider mb-1">Withdrawal notification</p>
-                <p className="text-gray-200 text-sm">A withdrawal failed after the 5-hour confirmation period.</p>
-                <p className="text-gray-400 text-xs mt-1">Requests do not send real funds.</p>
+                <p className="text-gray-200 text-sm">A withdrawal request failed.</p>
               </div>
             )}
             <div className={`rounded-2xl border p-4 ${pendingDeposit.completed ? "bg-green-950/20 border-green-800/40" : "bg-amber-950/20 border-amber-800/40"}`}>
@@ -330,7 +333,9 @@ export default function DashboardPage() {
                       <p className="text-gray-500 text-xs">{w.method} · {dateStr} · {w.accountHolder}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-red-400 text-sm font-bold">-${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                      <p className={`${isFailed ? "text-gray-300" : "text-red-400"} text-sm font-bold`}>
+                        {isFailed ? "" : "-"}${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </p>
                     </div>
                   </div>
                   {isFailed && w.failureReason && (
@@ -341,7 +346,7 @@ export default function DashboardPage() {
                   )}
                   {isPending && (
                     <div className="mt-3 bg-amber-950/20 border border-amber-800/30 rounded-xl p-3">
-                      <p className="text-amber-400 text-xs font-medium">⏳ Withdrawal request pending — up to 5 hours</p>
+                      <p className="text-amber-400 text-xs font-medium">⏳ Withdrawal request pending</p>
                     </div>
                   )}
                 </div>
