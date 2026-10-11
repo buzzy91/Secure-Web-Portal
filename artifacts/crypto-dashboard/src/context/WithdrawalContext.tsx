@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export const FAILURE_REASON =
-  "Demonstration message: The reference screen claims AML/account verification and a $1,000 fee are needed to release a withdrawal. No fee is due or should be paid; this app does not process withdrawals.";
+  "Withdrawal failed. Account verification could not be completed. No funds were transferred.";
 export const WITHDRAWAL_REVIEW_DURATION_MS = 5 * 60 * 60 * 1000;
 
 export interface WithdrawalTx {

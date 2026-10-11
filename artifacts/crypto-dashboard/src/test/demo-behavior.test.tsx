@@ -168,8 +168,9 @@ describe("simulated withdrawal lifecycle", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(result.current.withdrawals[0].status).toBe("failed");
     expect(result.current.withdrawals[0].failureReason).toBe(FAILURE_REASON);
-    expect(result.current.withdrawals[0].failureReason).toContain("$1,000");
-    expect(result.current.withdrawals[0].failureReason).toContain("No fee is due or should be paid");
+    expect(result.current.withdrawals[0].failureReason).toBe(
+      "Withdrawal failed. Account verification could not be completed. No funds were transferred.",
+    );
     expect(JSON.parse(localStorage.getItem("crypto_withdrawals_v4:withdrawal_test_user") || "[]")[0].status).toBe("failed");
   });
 });
