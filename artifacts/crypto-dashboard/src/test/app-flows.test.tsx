@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -90,6 +90,7 @@ describe("authentication and navigation flows", () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
   });
 
   it("keeps the welcome page public and links Get started to Clerk sign-up", async () => {
@@ -297,6 +298,27 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("4/5")).toBeInTheDocument();
     expect(screen.getByText("Sim only · USDC transfer")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
+  });
+
+  it("enables withdrawal on the same update that makes the completed balance available", () => {
+    authState.isSignedIn = true;
+    authState.userId = "user_test_one";
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-08T12:00:00Z"));
+    localStorage.setItem(
+      "crypto_pending_deposit_started_at:user_test_one",
+      String(Date.now() - DEMO_DEPOSIT_DURATION_MS + 1_000),
+    );
+
+    renderApp("/portfolio");
+    const withdrawButton = screen.getByRole("button", { name: /^Withdraw$/ });
+    expect(withdrawButton).toBeDisabled();
+
+    act(() => vi.advanceTimersByTime(1_000));
+
+    expect(withdrawButton).toBeEnabled();
+    const availableBalanceLabel = screen.getByText("Available balance");
+    expect(availableBalanceLabel.nextElementSibling).toHaveTextContent("$20,000.00");
   });
 
   it("makes the 20,000 USDC simulated balance and withdrawal option available on returning after five hours", async () => {

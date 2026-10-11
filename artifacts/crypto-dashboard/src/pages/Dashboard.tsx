@@ -32,7 +32,7 @@ export default function DashboardPage() {
   const { withdrawals, clearAll: clearWithdrawals } = useWithdrawals();
   const pendingDeposit = usePendingDeposit();
   const availableBalance = pendingDeposit.availableAmount;
-  const canWithdraw = pendingDeposit.completed;
+  const canWithdraw = pendingDeposit.completed && availableBalance > 0;
 
   const { data: markets, isLoading: marketsLoading, isError: marketsError } = useQuery({
     queryKey: ["markets-portfolio"],
