@@ -16,14 +16,28 @@ export interface WithdrawalTx {
   failureReason?: string;
 }
 
+export interface WithdrawalNotification {
+  id: string;
+  withdrawalId: string;
+  status: WithdrawalTx["status"];
+  amount: number;
+  method: string;
+  createdAt: string;
+  read: boolean;
+}
+
 interface WithdrawalContextType {
   withdrawals: WithdrawalTx[];
+  notifications: WithdrawalNotification[];
   addWithdrawal: (w: Omit<WithdrawalTx, "id" | "date" | "expiresAt" | "status">) => WithdrawalTx;
   markFailed: (id: string) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   clearAll: () => void;
 }
 
 const STORAGE_KEY = "crypto_withdrawals_v4";
+const NOTIFICATIONS_STORAGE_KEY = "crypto_withdrawal_notifications_v1";
 
 const PRESEEDED: WithdrawalTx[] = [];
 
@@ -56,8 +70,29 @@ function migrateWithdrawals(value: unknown): WithdrawalTx[] {
   });
 }
 
+function readNotifications(value: string | null): WithdrawalNotification[] {
+  try {
+    const parsed: unknown = JSON.parse(value || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((notification): notification is WithdrawalNotification =>
+      notification !== null &&
+      typeof notification === "object" &&
+      typeof notification.id === "string" &&
+      typeof notification.withdrawalId === "string" &&
+      (notification.status === "pending" || notification.status === "failed") &&
+      typeof notification.amount === "number" &&
+      typeof notification.method === "string" &&
+      typeof notification.createdAt === "string" &&
+      typeof notification.read === "boolean"
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function WithdrawalProvider({ children, storageScope }: { children: ReactNode; storageScope: string }) {
   const storageKey = `${STORAGE_KEY}:${storageScope}`;
+  const notificationsStorageKey = `${NOTIFICATIONS_STORAGE_KEY}:${storageScope}`;
   const [withdrawals, setWithdrawals] = useState<WithdrawalTx[]>(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -66,23 +101,56 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
       return PRESEEDED;
     }
   });
+  const [notifications, setNotifications] = useState<WithdrawalNotification[]>(() =>
+    readNotifications(localStorage.getItem(notificationsStorageKey))
+  );
 
   useEffect(() => {
     localStorage.setItem(storageKey, JSON.stringify(withdrawals));
   }, [withdrawals, storageKey]);
 
   useEffect(() => {
+    localStorage.setItem(notificationsStorageKey, JSON.stringify(notifications));
+  }, [notifications, notificationsStorageKey]);
+
+  useEffect(() => {
+    setNotifications((current) => {
+      const knownIds = new Set(current.map((notification) => notification.id));
+      const additions = withdrawals.flatMap((withdrawal) => {
+        const id = `${withdrawal.id}:${withdrawal.status}`;
+        if (knownIds.has(id)) return [];
+        knownIds.add(id);
+        return [{
+          id,
+          withdrawalId: withdrawal.id,
+          status: withdrawal.status,
+          amount: withdrawal.amount,
+          method: withdrawal.method,
+          createdAt: withdrawal.status === "pending"
+            ? withdrawal.date
+            : new Date().toISOString(),
+          read: false,
+        }];
+      });
+      return additions.length ? [...additions, ...current] : current;
+    });
+  }, [withdrawals]);
+
+  useEffect(() => {
     const syncFromStorage = (event: StorageEvent) => {
-      if (event.key !== storageKey) return;
-      try {
-        setWithdrawals(migrateWithdrawals(JSON.parse(event.newValue || "null")));
-      } catch {
-        setWithdrawals(PRESEEDED);
+      if (event.key === storageKey) {
+        try {
+          setWithdrawals(migrateWithdrawals(JSON.parse(event.newValue || "null")));
+        } catch {
+          setWithdrawals(PRESEEDED);
+        }
+      } else if (event.key === notificationsStorageKey) {
+        setNotifications(readNotifications(event.newValue));
       }
     };
     window.addEventListener("storage", syncFromStorage);
     return () => window.removeEventListener("storage", syncFromStorage);
-  }, [storageKey]);
+  }, [storageKey, notificationsStorageKey]);
 
   useEffect(() => {
     const expirePendingWithdrawals = () => {
@@ -141,10 +209,34 @@ export function WithdrawalProvider({ children, storageScope }: { children: React
     );
   };
 
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((notification) =>
+        notification.id === id ? { ...notification, read: true } : notification
+      )
+    );
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) =>
+      prev.map((notification) => notification.read ? notification : { ...notification, read: true })
+    );
+  };
+
   const clearAll = () => setWithdrawals(PRESEEDED);
 
   return (
-    <WithdrawalContext.Provider value={{ withdrawals, addWithdrawal, markFailed, clearAll }}>
+    <WithdrawalContext.Provider
+      value={{
+        withdrawals,
+        notifications,
+        addWithdrawal,
+        markFailed,
+        markNotificationRead,
+        markAllNotificationsRead,
+        clearAll,
+      }}
+    >
       {children}
     </WithdrawalContext.Provider>
   );

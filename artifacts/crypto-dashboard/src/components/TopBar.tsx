@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Menu, X, Settings, ChevronDown, LogOut, Bell } from "lucide-react";
+import { Menu, X, Settings, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { getMarkets } from "@/services/coingecko";
 import { toast } from "sonner";
+import WithdrawalNotifications from "@/components/WithdrawalNotifications";
 
 export default function TopBar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,10 +78,7 @@ export default function TopBar() {
                   <svg viewBox="0 0 24 24" fill="none" stroke="#4b5563" strokeWidth="2" className="w-4 h-4"><path d="M9 18l6-6-6-6" /></svg>
                 </button>
               ))}
-              <button onClick={() => toast.info("Notifications are not available yet.")} className="w-full flex items-center justify-between py-4 border-b border-[#1e2530]">
-                <span className="text-white text-base flex items-center gap-2"><Bell className="w-4 h-4" /> Notifications</span>
-                <span className="bg-blue-600 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">4</span>
-              </button>
+              <WithdrawalNotifications variant="menu" />
               <button onClick={() => toast.info("Settings are not available yet.")} className="w-full flex items-center justify-between py-4 border-b border-[#1e2530]">
                 <span className="text-green-400 text-base flex items-center gap-2"><Settings className="w-4 h-4 text-green-400" /> Settings</span>
               </button>

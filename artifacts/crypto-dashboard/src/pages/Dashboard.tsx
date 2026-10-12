@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, Bell, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
@@ -15,6 +15,7 @@ import { usePendingDeposit } from "@/context/PendingDepositContext";
 import { useAuth } from "@/context/AuthContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
 import { toast } from "sonner";
+import WithdrawalNotifications from "@/components/WithdrawalNotifications";
 
 const COIN_COLORS: Record<string, string> = {
   bitcoin: "#f7931a",
@@ -95,9 +96,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button aria-label="Notifications" onClick={() => toast.info("Notifications are not available yet.")} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-                  <Bell className="w-3.5 h-3.5 text-white" />
-                </button>
+                <WithdrawalNotifications variant="icon" />
                 <button onClick={() => setHideBalance(!hideBalance)} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
                   {hideBalance ? <EyeOff className="w-3.5 h-3.5 text-white" /> : <Eye className="w-3.5 h-3.5 text-white" />}
                 </button>

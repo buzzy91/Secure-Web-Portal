@@ -90,7 +90,7 @@ function SessionRoutes() {
   return (
     <TransactionProvider key={userId} storageScope={userId}>
       <PendingDepositProvider storageScope={userId}>
-        <WithdrawalProvider storageScope={userId}>
+        <WithdrawalProvider key={userId} storageScope={userId}>
           <Router />
         </WithdrawalProvider>
       </PendingDepositProvider>
