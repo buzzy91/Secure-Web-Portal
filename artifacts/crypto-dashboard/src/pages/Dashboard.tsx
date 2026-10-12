@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, Plus, TrendingUp, TrendingDown, Zap, Gift, ArrowUpRight, ArrowDownLeft, ArrowDown, RefreshCw, MessageCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
@@ -8,9 +8,11 @@ import WelcomeModal from "@/components/WelcomeModal";
 import AssetsModal from "@/components/AssetsModal";
 import WithdrawModal from "@/components/WithdrawModal";
 import PerformanceChart from "@/components/PerformanceChart";
+import SmartsuppChat, { openWithdrawalSupportChat } from "@/components/SmartsuppChat";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getMarkets, fmt, fmtPct } from "@/services/coingecko";
 import { useTransactions } from "@/context/TransactionContext";
-import { useWithdrawals } from "@/context/WithdrawalContext";
+import { FAILURE_REASON, useWithdrawals, type WithdrawalTx } from "@/context/WithdrawalContext";
 import { usePendingDeposit } from "@/context/PendingDepositContext";
 import { useAuth } from "@/context/AuthContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
@@ -28,6 +30,7 @@ export default function DashboardPage() {
   const [hideBalance, setHideBalance] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "transaction">("overview");
   const [showWithdraw, setShowWithdraw] = useState(false);
+  const [selectedFailedWithdrawal, setSelectedFailedWithdrawal] = useState<WithdrawalTx | null>(null);
   const [, navigate] = useLocation();
   const { transactions, holdings, totalInvested } = useTransactions();
   const { withdrawals, clearAll: clearWithdrawals } = useWithdrawals();
@@ -60,6 +63,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-[#060810] pb-20">
       <TopBar />
+      <SmartsuppChat />
 
       {/* Scrolling ticker bar */}
       <div className="bg-[#0d1117] border-b border-[#1e2530] overflow-hidden py-1.5">
@@ -332,9 +336,20 @@ export default function DashboardPage() {
                       <p className="text-gray-500 text-xs">{w.method} · {dateStr} · {w.accountHolder}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className={`${isFailed ? "text-gray-300" : "text-red-400"} text-sm font-bold`}>
-                        {isFailed ? "" : "-"}${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </p>
+                      {isFailed ? (
+                        <button
+                          type="button"
+                          aria-label={`View failed withdrawal details for $${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
+                          onClick={() => setSelectedFailedWithdrawal(w)}
+                          className="text-gray-300 text-sm font-bold hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded"
+                        >
+                          ${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        </button>
+                      ) : (
+                        <p className="text-red-400 text-sm font-bold">
+                          -${w.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        </p>
+                      )}
                     </div>
                   </div>
                   {isFailed && w.failureReason && (
@@ -394,6 +409,60 @@ export default function DashboardPage() {
       {showWelcome && <WelcomeModal onViewAssets={() => { dismissWelcome(); setShowAssets(true); }} onClose={dismissWelcome} />}
       {showAssets && <AssetsModal onProceed={() => setShowAssets(false)} onClose={() => setShowAssets(false)} />}
       {showWithdraw && <WithdrawModal onClose={() => setShowWithdraw(false)} />}
+
+      <Dialog
+        open={selectedFailedWithdrawal !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedFailedWithdrawal(null);
+        }}
+      >
+        <DialogContent className="border-[#263242] bg-[#0f1923] text-white sm:rounded-2xl">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle className="text-white">Withdrawal failed</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-gray-300">
+              {selectedFailedWithdrawal?.failureReason || FAILURE_REASON} Contact support through the chat in your dashboard for help.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedFailedWithdrawal && (
+            <div className="w-full divide-y divide-[#263242] rounded-xl border border-[#263242] bg-[#0b121b]">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-sm text-gray-400">Amount</span>
+                <span className="text-sm font-semibold text-white">
+                  ${selectedFailedWithdrawal.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-sm text-gray-400">Method</span>
+                <span className="text-sm font-semibold text-white">{selectedFailedWithdrawal.method}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-sm text-gray-400">Status</span>
+                <span className="text-sm font-semibold text-red-400">Failed</span>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                openWithdrawalSupportChat();
+                setSelectedFailedWithdrawal(null);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Contact support in chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedFailedWithdrawal(null)}
+              className="w-full rounded-xl border border-[#263242] px-4 py-3 text-sm font-semibold text-gray-300 transition-colors hover:bg-[#182330]"
+            >
+              Close
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <style>{`
         @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

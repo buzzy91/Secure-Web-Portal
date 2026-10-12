@@ -408,7 +408,7 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByRole("button", { name: "Confirm Withdrawal" })).toBeDisabled();
   });
 
-  it("shows the failure reason after expiry and restores the amount to the available balance", () => {
+  it("shows failed withdrawal details and opens dashboard chat", () => {
     authState.isSignedIn = true;
     authState.userId = "expired_withdrawal_test";
     vi.useFakeTimers();
@@ -436,7 +436,24 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByText("$20,000.00")).toBeInTheDocument();
     expect(screen.getByText("Reason for Failure")).toBeInTheDocument();
     expect(screen.getByText(FAILURE_REASON)).toBeInTheDocument();
-    expect(screen.getByText("$250.00")).toBeInTheDocument();
+    const failedWithdrawalAmount = screen.getByRole("button", {
+      name: "View failed withdrawal details for $250.00",
+    });
+    expect(failedWithdrawalAmount).toBeInTheDocument();
     expect(screen.queryByText("-$250.00")).not.toBeInTheDocument();
+
+    const smartsuppCalls = window.smartsupp?._ ?? [];
+    smartsuppCalls.length = 0;
+    expect(document.getElementById("smartsupp-chat-loader")).toBeInTheDocument();
+    fireEvent.click(failedWithdrawalAmount);
+    expect(screen.getByRole("dialog")).toHaveTextContent(FAILURE_REASON);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Contact support through the chat in your dashboard for help.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("$250.00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Contact support in chat" }));
+    const queuedCalls = smartsuppCalls.map((call) => Array.from(call));
+    expect(queuedCalls).toContainEqual(["chat:message", "I need help with a failed withdrawal."]);
+    expect(queuedCalls).toContainEqual(["chat:open"]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
