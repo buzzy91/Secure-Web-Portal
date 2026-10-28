@@ -435,7 +435,8 @@ describe("authentication and navigation flows", () => {
 
     expect(screen.getByText("$20,000.00")).toBeInTheDocument();
     expect(screen.getByTestId("sample-withdrawal-entry")).toBeInTheDocument();
-    expect(screen.getByText("Blockchain charge · Recipient not specified")).toBeInTheDocument();
+    expect(screen.getByText("Blockchain charge")).toBeInTheDocument();
+    expect(screen.getByText("Recipient: bc1q78neev7zgxefm3yq6vajd4jhzas478ygjp0yzj")).toBeInTheDocument();
     expect(screen.getByText("Sample entry — no funds were moved.")).toBeInTheDocument();
     expect(screen.getByText("$70.00")).toBeInTheDocument();
     expect(screen.getByText("Reason for Failure")).toBeInTheDocument();
