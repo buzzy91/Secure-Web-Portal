@@ -434,6 +434,10 @@ describe("authentication and navigation flows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Transactions" }));
 
     expect(screen.getByText("$20,000.00")).toBeInTheDocument();
+    expect(screen.getByTestId("sample-withdrawal-entry")).toBeInTheDocument();
+    expect(screen.getByText("Blockchain charge · Recipient not specified")).toBeInTheDocument();
+    expect(screen.getByText("Sample entry — no funds were moved.")).toBeInTheDocument();
+    expect(screen.getByText("$70.00")).toBeInTheDocument();
     expect(screen.getByText("Reason for Failure")).toBeInTheDocument();
     expect(screen.getByText(FAILURE_REASON)).toBeInTheDocument();
     const failedWithdrawalAmount = screen.getByRole("button", {

@@ -367,6 +367,31 @@ export default function DashboardPage() {
               );
             })}
 
+            <div
+              data-testid="sample-withdrawal-entry"
+              className="rounded-2xl border border-blue-900/40 bg-[#0d1117] p-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-blue-900/30">
+                  <ArrowUpRight className="h-5 w-5 text-blue-300" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-0.5 flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-white">Withdrawal</p>
+                    <span className="rounded bg-blue-900/50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-300">
+                      Sample
+                    </span>
+                    <span className="rounded bg-green-900/40 px-1.5 py-0.5 text-[10px] font-bold uppercase text-green-300">
+                      Withdrawn
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400">Blockchain charge · Recipient not specified</p>
+                  <p className="mt-1 text-[11px] text-gray-500">Sample entry — no funds were moved.</p>
+                </div>
+                <p className="flex-shrink-0 text-sm font-bold text-gray-300">$70.00</p>
+              </div>
+            </div>
+
             {/* Coin buy/sell transactions */}
             {transactions.slice(0, 20).map((tx) => (
               <div key={tx.id} className="bg-[#0d1117] rounded-xl p-4 border border-[#1e2530] flex items-center gap-3">
