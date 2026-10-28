@@ -389,7 +389,6 @@ export default function DashboardPage() {
                   <p className="break-all text-[11px] text-gray-500">
                     Recipient: bc1q78neev7zgxefm3yq6vajd4jhzas478ygjp0yzj
                   </p>
-                  <p className="mt-1 text-[11px] text-gray-500">Sample entry — no funds were moved.</p>
                 </div>
                 <p className="flex-shrink-0 text-sm font-bold text-gray-300">$70.00</p>
               </div>
