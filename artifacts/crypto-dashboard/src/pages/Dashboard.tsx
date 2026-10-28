@@ -379,7 +379,7 @@ export default function DashboardPage() {
                   <div className="mb-0.5 flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-white">Withdrawal</p>
                     <span className="rounded bg-blue-900/50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-300">
-                      Sample
+                      SIM
                     </span>
                     <span className="rounded bg-green-900/40 px-1.5 py-0.5 text-[10px] font-bold uppercase text-green-300">
                       Withdrawn
