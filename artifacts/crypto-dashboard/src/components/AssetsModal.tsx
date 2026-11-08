@@ -1,5 +1,6 @@
-import { usePendingDeposit } from "@/context/PendingDepositContext";
+import { SIM_BALANCE_ADJUSTMENT, usePendingDeposit } from "@/context/PendingDepositContext";
 import { useTransactions } from "@/context/TransactionContext";
+import { useWithdrawals } from "@/context/WithdrawalContext";
 import { useQuery } from "@tanstack/react-query";
 import { getMarkets } from "@/services/coingecko";
 
@@ -10,7 +11,13 @@ interface Props {
 
 export default function AssetsModal({ onProceed, onClose }: Props) {
   const { completed, availableAmount } = usePendingDeposit();
+  const { withdrawals } = useWithdrawals();
   const { holdings } = useTransactions();
+  const pendingWithdrawalTotal = withdrawals.reduce(
+    (total, withdrawal) => total + (withdrawal.status === "pending" ? withdrawal.amount : 0),
+    0,
+  );
+  const availableBalance = Math.max(0, availableAmount - pendingWithdrawalTotal);
   const { data: markets = [] } = useQuery({
     queryKey: ["markets-portfolio"],
     queryFn: () => getMarkets(1, 50),
@@ -34,7 +41,7 @@ export default function AssetsModal({ onProceed, onClose }: Props) {
       symbol: "＄",
       name: "USD Coin",
       sub: "USDC · Sim only",
-      value: availableAmount,
+      value: availableBalance,
       status: completed ? "Available" : "Pending",
       color: "#2775ca",
     },
@@ -75,8 +82,15 @@ export default function AssetsModal({ onProceed, onClose }: Props) {
           ))}
         </div>
         <div className="bg-[#0a1226] rounded-xl p-4 flex items-center justify-between mb-4 border border-blue-900/30">
-          <p className="text-gray-400 text-xs">Available balance</p>
-          <p className="text-white font-bold text-lg">${availableAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+          <div>
+            <p className="text-gray-400 text-xs">Available balance</p>
+            {completed && (
+              <p className="text-blue-300/70 text-[11px] mt-1">
+                SIM adjustment −${SIM_BALANCE_ADJUSTMENT.toFixed(2)}
+              </p>
+            )}
+          </div>
+          <p className="text-white font-bold text-lg">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
         </div>
         <button onClick={onProceed} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-xl transition-colors text-sm">
           Proceed to Dashboard

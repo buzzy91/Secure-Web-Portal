@@ -319,7 +319,8 @@ describe("authentication and navigation flows", () => {
 
     expect(withdrawButton).toBeEnabled();
     const availableBalanceLabel = screen.getByText("Available balance");
-    expect(availableBalanceLabel.nextElementSibling).toHaveTextContent("$20,000.00");
+    expect(availableBalanceLabel.nextElementSibling).toHaveTextContent("$19,930.00");
+    expect(screen.getByText("SIM balance adjustment: −$70.00")).toBeInTheDocument();
   });
 
   it("makes the 20,000 USDC simulated balance and withdrawal option available on returning after five hours", async () => {
@@ -332,7 +333,7 @@ describe("authentication and navigation flows", () => {
     const user = userEvent.setup();
     renderApp("/portfolio");
     expect(screen.getByRole("button", { name: /^Withdraw$/ })).toBeEnabled();
-    expect(screen.getByText("$20,000.00")).toBeInTheDocument();
+    expect(screen.getByText("$19,930.00")).toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Withdraw$/ }));
     expect(screen.getByRole("heading", { name: "Withdrawal request" })).toBeInTheDocument();
@@ -352,7 +353,7 @@ describe("authentication and navigation flows", () => {
     await waitFor(() => {
       const withdrawals = JSON.parse(localStorage.getItem("crypto_withdrawals_v4:user_test_one") || "[]");
       expect(withdrawals[0].status).toBe("pending");
-      expect(withdrawals[0].amount).toBe(20_000);
+      expect(withdrawals[0].amount).toBe(19_930);
     });
   });
 
@@ -383,7 +384,7 @@ describe("authentication and navigation flows", () => {
     await user.click(screen.getByRole("button", { name: "Confirm Withdrawal" }));
 
     expect(await screen.findByText("PENDING.")).toBeInTheDocument();
-    expect(screen.getByText("$19,750.00")).toBeInTheDocument();
+    expect(screen.getByText("$19,680.00")).toBeInTheDocument();
     const stored = localStorage.getItem("crypto_withdrawals_v4:bank_withdrawal_test") || "";
     const [withdrawal] = JSON.parse(stored);
     expect(withdrawal.status).toBe("pending");
@@ -433,7 +434,7 @@ describe("authentication and navigation flows", () => {
     renderApp("/portfolio");
     fireEvent.click(screen.getByRole("button", { name: "Transactions" }));
 
-    expect(screen.getByText("$20,000.00")).toBeInTheDocument();
+    expect(screen.getByText("$19,930.00")).toBeInTheDocument();
     expect(screen.getByTestId("sample-withdrawal-entry")).toBeInTheDocument();
     expect(screen.getByText("Blockchain charge")).toBeInTheDocument();
     expect(screen.getByText("Recipient: bc1q78neev7zgxefm3yq6vajd4jhzas478ygjp0yzj")).toBeInTheDocument();

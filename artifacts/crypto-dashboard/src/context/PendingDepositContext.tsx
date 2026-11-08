@@ -2,6 +2,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 
 export const DEMO_DEPOSIT_AMOUNT = 20_000;
 export const DEMO_DEPOSIT_DURATION_MS = 5 * 60 * 60 * 1000;
+export const SIM_BALANCE_ADJUSTMENT = 70;
 const TOTAL_CONFIRMATIONS = 5;
 const CONFIRMATION_INTERVAL_MS = DEMO_DEPOSIT_DURATION_MS / TOTAL_CONFIRMATIONS;
 const STARTED_AT_KEY = "crypto_pending_deposit_started_at";
@@ -53,7 +54,9 @@ export function PendingDepositProvider({ children, storageScope }: { children: R
     Math.floor(Math.max(0, now - startedAt) / CONFIRMATION_INTERVAL_MS),
   );
   const completed = confirmations >= TOTAL_CONFIRMATIONS;
-  const availableAmount = completed ? DEMO_DEPOSIT_AMOUNT : 0;
+  const availableAmount = completed
+    ? Math.max(0, DEMO_DEPOSIT_AMOUNT - SIM_BALANCE_ADJUSTMENT)
+    : 0;
   const state: PendingDepositState = { amount: DEMO_DEPOSIT_AMOUNT, asset: "USDC", confirmations, completed, availableAmount };
 
   return <PendingDepositContext.Provider value={state}>{children}</PendingDepositContext.Provider>;

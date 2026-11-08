@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { getMarkets, fmt, fmtPct } from "@/services/coingecko";
 import { useTransactions } from "@/context/TransactionContext";
 import { FAILURE_REASON, useWithdrawals, type WithdrawalTx } from "@/context/WithdrawalContext";
-import { usePendingDeposit } from "@/context/PendingDepositContext";
+import { SIM_BALANCE_ADJUSTMENT, usePendingDeposit } from "@/context/PendingDepositContext";
 import { useAuth } from "@/context/AuthContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
 import { toast } from "sonner";
@@ -111,6 +111,11 @@ export default function DashboardPage() {
             <p className="text-white text-4xl font-bold tracking-tight mb-0.5">
               ${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </p>
+            {pendingDeposit.completed && (
+              <p className="text-blue-200/60 text-xs mb-2">
+                SIM balance adjustment: −${SIM_BALANCE_ADJUSTMENT.toFixed(2)}
+              </p>
+            )}
             <div className="flex items-center gap-3 mb-5">
               {portfolioChange24h !== null ? (
                 <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${portfolioChange24h >= 0 ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"}`}>

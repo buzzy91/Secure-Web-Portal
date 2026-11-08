@@ -5,6 +5,7 @@ import {
   DEMO_DEPOSIT_AMOUNT,
   DEMO_DEPOSIT_DURATION_MS,
   PendingDepositProvider,
+  SIM_BALANCE_ADJUSTMENT,
   usePendingDeposit,
 } from "@/context/PendingDepositContext";
 import { useWelcomeNotice } from "@/hooks/useWelcomeNotice";
@@ -56,7 +57,8 @@ describe("five-hour simulated USDC transfer", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(result.current.completed).toBe(true);
     expect(result.current.confirmations).toBe(5);
-    expect(result.current.availableAmount).toBe(20_000);
+    expect(result.current.availableAmount).toBe(19_930);
+    expect(SIM_BALANCE_ADJUSTMENT).toBe(70);
   });
 
   it("preserves its original start and completes on returning after five hours", () => {
@@ -68,7 +70,7 @@ describe("five-hour simulated USDC transfer", () => {
     const returned = renderDeposit();
     expect(localStorage.getItem(key)).toBe(startedAt);
     expect(returned.result.current.completed).toBe(true);
-    expect(returned.result.current.availableAmount).toBe(20_000);
+    expect(returned.result.current.availableAmount).toBe(19_930);
   });
 
   it("refreshes completion when a background tab regains focus", () => {

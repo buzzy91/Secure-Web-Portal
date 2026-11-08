@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, X, ChevronRight, AlertCircle, CheckCircle, XCircle } from "lucide-react";
 import { useWithdrawals, FAILURE_REASON, WITHDRAWAL_REVIEW_DURATION_MS } from "@/context/WithdrawalContext";
-import { usePendingDeposit } from "@/context/PendingDepositContext";
+import { SIM_BALANCE_ADJUSTMENT, usePendingDeposit } from "@/context/PendingDepositContext";
 
 interface Props {
   onClose: () => void;
@@ -221,6 +221,11 @@ export default function WithdrawModal({ onClose }: Props) {
             <div className="rounded-2xl p-4 mb-4 text-center" style={{ background: "linear-gradient(135deg, #0f2042, #1a1060)" }}>
               <p className="text-blue-200/70 text-xs mb-1">Available balance · USDC</p>
               <p className="text-white text-2xl font-black">${availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+              {depositCompleted && (
+                <p className="text-blue-200/60 text-xs mt-1">
+                  SIM balance adjustment: −${SIM_BALANCE_ADJUSTMENT.toFixed(2)}
+                </p>
+              )}
               <p className={`text-xs mt-1 font-medium ${depositCompleted ? "text-green-400" : "text-amber-400"}`}>
                 {depositCompleted ? "Balance ready" : "Transfer pending"}
               </p>
