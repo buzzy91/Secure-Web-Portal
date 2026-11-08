@@ -29,7 +29,7 @@ const METHODS = [
     name: "Bitcoin (BTC)",
     popular: false,
     sub: "External BTC wallet",
-    fee: "Network fee",
+    fee: "No fee",
     time: "5 hours",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">

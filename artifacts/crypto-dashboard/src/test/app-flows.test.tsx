@@ -339,7 +339,9 @@ describe("authentication and navigation flows", () => {
     expect(screen.getByRole("heading", { name: "Withdrawal request" })).toBeInTheDocument();
     expect(screen.queryByText("Sim only", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("No fee")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Bitcoin \(BTC\)/ }));
+    expect(screen.getByText("No fee · 5 hours")).toBeInTheDocument();
     expect(screen.getByText("USD Coin (USDC)")).toBeInTheDocument();
     await user.type(screen.getByRole("spinbutton", { name: "Withdrawal amount" }), "20001");
     await user.type(screen.getByPlaceholderText("Enter destination BTC wallet address"), "demo-wallet-address");
